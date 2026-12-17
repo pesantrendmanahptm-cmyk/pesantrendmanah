@@ -1,26 +1,60 @@
 @import "tailwindcss";
 
+/*
+ * PesanTrendManah Design Tokens
+ * Diekstrak dari desain Figma aktual (PaLUUdcytYWWXzKKQsHdm6).
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ptm-bg-main: #f6f5f2;
+  --ptm-bg-surface-alt: #f7f6f3;
+  --ptm-bg-card: #ffffff;
+  --ptm-border: #e7e6e0;
+
+  --ptm-ink: #1d221e;
+  --ptm-forest-dark: #222923;
+  --ptm-forest-muted: #404840;
+  --ptm-text-muted: #62675d;
+
+  --ptm-yellow-primary: #ffda42;
+  --ptm-yellow-hover: #ffd11a;
+  --ptm-yellow-soft: #fff4c5;
+  --ptm-yellow-rank1: #fff8d9;
+  --ptm-yellow-ink: #6b5111;
+
+  --ptm-orange-accent: #b54814;
+  --ptm-orange-category: #c65119;
+  --ptm-orange-soft: #fce8db;
+
+  --ptm-success-bg: #e7f3e9;
+  --ptm-success-ink: #226247;
+
+  --ptm-danger-bg: #fbe9e8;
+  --ptm-danger-ink: #a83332;
+  --ptm-danger-dot: #d03c3c;
+
+  --ptm-blue-soft: #e1f1f8;
+
+  --background: var(--ptm-bg-main);
+  --foreground: var(--ptm-ink);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-primary: var(--ptm-yellow-primary);
+  --color-primary-soft: var(--ptm-yellow-soft);
+  --color-forest: var(--ptm-forest-dark);
+  --color-ink: var(--ptm-ink);
+  --color-muted-text: var(--ptm-text-muted);
+  --color-accent-orange: var(--ptm-orange-accent);
+  --color-surface: var(--ptm-bg-card);
+  --color-border-subtle: var(--ptm-border);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-plus-jakarta), var(--font-inter), system-ui, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--ptm-bg-main);
+  color: var(--ptm-ink);
+  font-family: var(--font-sans);
 }

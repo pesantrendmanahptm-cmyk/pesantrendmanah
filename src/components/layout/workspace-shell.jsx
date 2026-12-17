@@ -1,0 +1,422 @@
+"use client";
+
+import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  Award,
+  BarChart3,
+  Bell,
+  CalendarDays,
+  ChevronRight,
+  ClipboardList,
+  FileText,
+  Home,
+  LayoutGrid,
+  LogOut,
+  Menu,
+  Package,
+  Search,
+  Settings,
+  ShoppingBag,
+  ShoppingCart,
+  Target,
+  Trophy,
+  UserCheck,
+  Users,
+  X,
+} from "lucide-react";
+import { PERMISSIONS, ROLE_LABELS, ROLES } from "@/lib/permissions/constants";
+import { hasPermission } from "@/lib/permissions/matrix";
+import { cn } from "@/lib/utils/cn";
+
+function buildNavSections(role, dashboardHref) {
+  const core = [
+    { label: "Dasbor", href: dashboardHref, icon: LayoutGrid, exact: true },
+    { label: "Skoring", href: "/dashboard/scoring", icon: Target },
+    { label: "Toko Klub", href: "/dashboard/shop", icon: ShoppingBag },
+    { label: "Beranda Publik", href: "/", icon: Home, exact: true },
+  ];
+
+  const management = [];
+
+  if (hasPermission(role, PERMISSIONS.USERS_MANAGE)) {
+    management.push({ label: "Manajemen Pengguna", href: "/dashboard/users", icon: Users });
+  }
+  if (
+    hasPermission(role, PERMISSIONS.MEMBERS_READ_ALL) ||
+    hasPermission(role, PERMISSIONS.MEMBERS_READ_ASSIGNED) ||
+    hasPermission(role, PERMISSIONS.MEMBERS_READ_OWN)
+  ) {
+    management.push({
+      label: role === ROLES.MEMBER ? "Profil Atlet" : "Anggota & Atlet",
+      href: "/dashboard/members",
+      icon: UserCheck,
+    });
+  }
+  if (hasPermission(role, PERMISSIONS.COACHES_MANAGE) || hasPermission(role, PERMISSIONS.COACHES_READ_OWN)) {
+    management.push({ label: "Pelatih", href: "/dashboard/coaches", icon: Award });
+  }
+  if (hasPermission(role, PERMISSIONS.TRAINING_READ)) {
+    management.push({ label: "Jadwal Latihan", href: "/dashboard/training", icon: CalendarDays });
+  }
+  if (hasPermission(role, PERMISSIONS.LATBER_READ)) {
+    management.push({ label: "Latber Klub", href: "/dashboard/latber", icon: ClipboardList });
+  }
+  if (hasPermission(role, PERMISSIONS.COMPETITIONS_READ)) {
+    management.push({ label: "Kompetisi", href: "/dashboard/competitions", icon: Trophy });
+  }
+  if (hasPermission(role, PERMISSIONS.LEADERBOARD_READ)) {
+    management.push({
+      label: "Riwayat & Peringkat",
+      href: "/dashboard/scoring/history",
+      icon: BarChart3,
+    });
+  }
+  if (hasPermission(role, PERMISSIONS.SCORING_RULES_MANAGE)) {
+    management.push({ label: "Aturan Scoring", href: "/dashboard/scoring/rules", icon: Settings });
+  }
+  if (
+    hasPermission(role, PERMISSIONS.CONTENT_MANAGE_CLUB_CORE) ||
+    hasPermission(role, PERMISSIONS.CONTENT_MANAGE_EDITORIAL)
+  ) {
+    management.push({ label: "Konten Klub", href: "/dashboard/content", icon: FileText });
+  }
+  if (hasPermission(role, PERMISSIONS.SHOP_ORDERS_READ_OWN) || hasPermission(role, PERMISSIONS.SHOP_ORDERS_READ_ALL)) {
+    management.push({
+      label: role === ROLES.SUPER_ADMIN ? "Pesanan & Verifikasi" : "Pesanan Saya",
+      href: "/dashboard/shop/orders",
+      icon: Package,
+    });
+  }
+  if (hasPermission(role, PERMISSIONS.SHOP_PRODUCTS_MANAGE)) {
+    management.push({ label: "Kelola Produk & Stok", href: "/dashboard/shop/manage", icon: ShoppingBag });
+  }
+  if (
+    hasPermission(role, PERMISSIONS.REPORTS_CLUB_ALL_READ) ||
+    hasPermission(role, PERMISSIONS.REPORTS_COACHING_READ) ||
+    hasPermission(role, PERMISSIONS.REPORTS_PERSONAL_READ)
+  ) {
+    management.push({ label: "Laporan & Analitik", href: "/dashboard/reports", icon: BarChart3 });
+  }
+
+  return { core, management };
+}
+
+/**
+ * Shell ruang kerja konsisten dengan desain Figma 02/03/04.
+ * Responsif pada desktop (1440px), tablet (768px), dan mobile (390px).
+ */
+export function WorkspaceShell({
+  actor,
+  pageTitle,
+  children,
+  cartCount = 0,
+  onCartClick,
+  searchQuery = "",
+  onSearchChange,
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [localSearch, setLocalSearch] = useState(searchQuery);
+  const [notifOpen, setNotifOpen] = useState(false);
+
+  const dashboardHref =
+    actor.role === ROLES.SUPER_ADMIN
+      ? "/dashboard/admin"
+      : actor.role === ROLES.COACH
+      ? "/dashboard/coach"
+      : "/dashboard/member";
+
+  const { core, management } = buildNavSections(actor.role, dashboardHref);
+
+  async function handleLogout() {
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      router.push("/");
+      router.refresh();
+    } finally {
+      setLoggingOut(false);
+    }
+  }
+
+  function handleSearchInput(e) {
+    const val = e.target.value;
+    setLocalSearch(val);
+    if (onSearchChange) onSearchChange(val);
+  }
+
+  function handleSearchKeyDown(e) {
+    if (e.key === "Enter" && !onSearchChange && localSearch.trim()) {
+      router.push(`/dashboard/members?search=${encodeURIComponent(localSearch.trim())}`);
+    }
+  }
+
+  const isActive = (item) => {
+    if (item.exact) return pathname === item.href;
+    if (item.href === "/dashboard/scoring" && pathname.startsWith("/dashboard/scoring/history")) {
+      return false;
+    }
+    if (item.href === "/dashboard/scoring" && pathname.startsWith("/dashboard/scoring/rules")) {
+      return false;
+    }
+    if (item.href === "/dashboard/shop" && pathname.startsWith("/dashboard/shop/orders")) {
+      return false;
+    }
+    if (item.href === "/dashboard/shop" && pathname.startsWith("/dashboard/shop/manage")) {
+      return false;
+    }
+    return pathname === item.href || pathname.startsWith(`${item.href}/`);
+  };
+
+  const sidebarContent = (
+    <div className="flex h-full flex-col justify-between px-[18px] py-[24px]">
+      <div className="flex flex-col gap-[24px] overflow-y-auto pr-1">
+        <Link href={dashboardHref} className="flex items-center gap-[9px]">
+          <div className="flex size-[35px] shrink-0 items-center justify-center rounded-[9px] bg-[#ffda42]">
+            <Image
+              src="/icons/figma/target-dark.svg"
+              alt="Logo PesanTrendManah"
+              width={19}
+              height={19}
+            />
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[16px] font-extrabold leading-[20px] text-[#1d221e]">
+              PesanTrendManah
+            </span>
+            <span className="text-[9px] font-extrabold tracking-wide text-[#62675d]">
+              MANAJEMEN KLUB
+            </span>
+          </div>
+        </Link>
+
+        <nav className="flex flex-col gap-[5px]" aria-label="Navigasi Ruang Kerja">
+          <p className="px-[10px] py-[6px] text-[10px] font-extrabold tracking-wider text-[#62675d]">
+            RUANG KERJA
+          </p>
+          {core.map((item) => {
+            const Icon = item.icon;
+            const active = isActive(item);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className={cn(
+                  "flex h-[44px] items-center gap-[12px] rounded-[10px] px-[12px] text-[13px] transition-colors",
+                  active
+                    ? "bg-[#ffda42] font-extrabold text-[#1d221e]"
+                    : "font-semibold text-[#62675d] hover:bg-[#f6f5f2] hover:text-[#1d221e]"
+                )}
+              >
+                <Icon className="size-[18px] shrink-0" />
+                <span className="truncate">{item.label}</span>
+              </Link>
+            );
+          })}
+
+          {management.length > 0 && (
+            <>
+              <p className="mt-3 px-[10px] py-[6px] text-[10px] font-extrabold tracking-wider text-[#62675d]">
+                MODUL KLUB
+              </p>
+              {management.map((item) => {
+                const Icon = item.icon;
+                const active = isActive(item);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={cn(
+                      "flex h-[40px] items-center gap-[11px] rounded-[10px] px-[12px] text-[12.5px] transition-colors",
+                      active
+                        ? "bg-[#fff4c5] font-extrabold text-[#1d221e]"
+                        : "font-semibold text-[#62675d] hover:bg-[#f6f5f2] hover:text-[#1d221e]"
+                    )}
+                  >
+                    <Icon className="size-[16px] shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </>
+          )}
+        </nav>
+      </div>
+
+      <div className="mt-4 flex flex-col gap-3">
+        <div className="flex flex-col gap-[6px] rounded-[12px] bg-[#222923] px-[13px] py-[12px]">
+          <p className="text-[10px] font-extrabold text-[#ffda42]">● KLUB AKTIF</p>
+          <p className="text-[15px] font-extrabold leading-[19px] text-white">Musim 2026</p>
+          <p className="text-[11px] font-medium text-[#d6ddd4]">Bandung, Indonesia</p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={loggingOut}
+          className="flex h-[40px] w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-[#e7e6e0] bg-[#ffffff] text-[12px] font-bold text-[#a83332] hover:bg-[#fbe9e8]"
+        >
+          <LogOut className="size-4" />
+          {loggingOut ? "Keluar..." : "Keluar Sesi"}
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#f6f5f2] text-[#1d221e]">
+      <div className="mx-auto flex min-h-screen max-w-[1440px]">
+        {/* Sidebar Desktop */}
+        <aside className="hidden w-[240px] shrink-0 border-r border-[#e7e6e0] bg-[#ffffff] lg:block">
+          <div className="sticky top-0 h-screen">{sidebarContent}</div>
+        </aside>
+
+        {/* Drawer Sidebar Mobile/Tablet */}
+        {mobileMenuOpen && (
+          <div className="fixed inset-0 z-50 flex lg:hidden">
+            <div
+              className="fixed inset-0 bg-[#1d221e]/50"
+              onClick={() => setMobileMenuOpen(false)}
+            />
+            <aside className="relative z-10 h-full w-[264px] bg-[#ffffff] shadow-xl">
+              <button
+                type="button"
+                aria-label="Tutup menu"
+                onClick={() => setMobileMenuOpen(false)}
+                className="absolute right-3 top-4 rounded-[8px] bg-[#f6f5f2] p-1.5 text-[#1d221e]"
+              >
+                <X className="size-4" />
+              </button>
+              {sidebarContent}
+            </aside>
+          </div>
+        )}
+
+        {/* Main Right Panel */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Topbar */}
+          <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between gap-3 border-b border-[#e7e6e0]/70 bg-[#ffffff] px-4 sm:px-[28px]">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <button
+                type="button"
+                aria-label="Buka navigasi"
+                onClick={() => setMobileMenuOpen(true)}
+                className="flex size-9 items-center justify-center rounded-[9px] border border-[#e7e6e0] bg-[#f6f5f2] text-[#1d221e] lg:hidden"
+              >
+                <Menu className="size-4" />
+              </button>
+              <div className="flex items-center gap-[8px] truncate text-[13px]">
+                <span className="hidden font-semibold text-[#62675d] sm:inline">
+                  Ruang Kerja
+                </span>
+                <ChevronRight className="hidden size-[14px] text-[#62675d] sm:inline" />
+                <span className="truncate font-extrabold text-[#1d221e]">{pageTitle}</span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5 sm:gap-[13px]">
+              <div className="hidden h-[38px] w-[220px] items-center gap-[9px] rounded-[9px] bg-[#f6f5f2] px-[11px] md:flex xl:w-[250px]">
+                <Search className="size-[16px] shrink-0 text-[#62675d]" />
+                <input
+                  type="search"
+                  value={localSearch}
+                  onChange={handleSearchInput}
+                  onKeyDown={handleSearchKeyDown}
+                  placeholder="Cari di ruang kerja…"
+                  className="w-full bg-transparent text-[12px] font-medium text-[#1d221e] placeholder:text-[#62675d] focus:outline-none"
+                />
+              </div>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  aria-label="Notifikasi"
+                  onClick={() => setNotifOpen((prev) => !prev)}
+                  className="relative flex size-[39px] cursor-pointer items-center justify-center rounded-[9px] border border-[#e7e6e0] bg-[#ffffff] text-[#1d221e] hover:bg-[#f6f5f2]"
+                >
+                  <Bell className="size-[18px]" />
+                  <span className="absolute right-[8px] top-[7px] size-[6px] rounded-full bg-[#d03c3c]" />
+                </button>
+                {notifOpen && (
+                  <div className="absolute right-0 top-[46px] z-40 w-[280px] rounded-[14px] border border-[#e7e6e0] bg-white p-3.5 shadow-lg">
+                    <p className="text-[12px] font-extrabold text-[#1d221e]">
+                      Pembaruan Ruang Kerja
+                    </p>
+                    <p className="mt-1 text-[11px] font-medium text-[#62675d]">
+                      {actor.isDemo
+                        ? "Mode Data Dummy Lokal aktif — siap disambungkan ke Supabase via .env.local."
+                        : "Terhubung dengan database Supabase PesanTrendManah."}
+                    </p>
+                    <Link
+                      href="/dashboard/training"
+                      onClick={() => setNotifOpen(false)}
+                      className="mt-2.5 inline-block text-[11px] font-bold text-[#b54814] hover:underline"
+                    >
+                      Lihat jadwal latihan terbaru →
+                    </Link>
+                  </div>
+                )}
+              </div>
+
+              {onCartClick ? (
+                <button
+                  type="button"
+                  onClick={onCartClick}
+                  className="flex h-[39px] cursor-pointer items-center gap-[7px] rounded-[9px] bg-[#ffda42] px-[10px] text-[12px] font-extrabold text-[#1d221e] hover:bg-[#ffd11a]"
+                >
+                  <ShoppingCart className="size-[16px]" />
+                  <span className="hidden sm:inline">Keranjang</span>
+                  <span>{cartCount}</span>
+                </button>
+              ) : (
+                hasPermission(actor.role, PERMISSIONS.SHOP_CART_MANAGE) && (
+                  <Link
+                    href="/dashboard/shop?cart=1"
+                    className="hidden h-[39px] items-center gap-[7px] rounded-[9px] border border-[#e7e6e0] bg-[#f6f5f2] px-[10px] text-[12px] font-bold text-[#1d221e] hover:bg-[#fff4c5] sm:flex"
+                  >
+                    <ShoppingCart className="size-[15px]" />
+                    <span>Toko</span>
+                  </Link>
+                )
+              )}
+
+              <div className="flex items-center gap-[8px]">
+                {actor.avatarUrl ? (
+                  <Image
+                    src={actor.avatarUrl}
+                    alt={actor.fullName}
+                    width={35}
+                    height={35}
+                    className="size-[35px] rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="flex size-[35px] items-center justify-center rounded-full bg-[#222923] text-[12px] font-extrabold text-[#ffda42]">
+                    {actor.fullName?.slice(0, 2).toUpperCase()}
+                  </div>
+                )}
+                <div className="hidden flex-col sm:flex">
+                  <span className="text-[12px] font-extrabold leading-[15px] text-[#1d221e]">
+                    {actor.fullName}
+                  </span>
+                  <span className="text-[10px] font-medium leading-[13px] text-[#62675d]">
+                    {ROLE_LABELS[actor.role] || actor.role}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          {/* Content Container */}
+          <main className="flex-1 px-4 py-5 sm:px-[28px] sm:py-[24px]">{children}</main>
+        </div>
+      </div>
+    </div>
+  );
+}
