@@ -44,7 +44,7 @@ export function Button({
       type={type}
       disabled={disabled}
       className={cn(
-        "inline-flex items-center justify-center gap-2 font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffda42] disabled:pointer-events-none disabled:opacity-50 cursor-pointer whitespace-nowrap",
+        "inline-flex items-center justify-center gap-2 font-bold transition-all duration-100 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffda42] disabled:pointer-events-none disabled:opacity-50 cursor-pointer whitespace-nowrap",
         VARIANT_CLASSES[variant] || VARIANT_CLASSES.primary,
         SIZE_CLASSES[size] || SIZE_CLASSES.md,
         className

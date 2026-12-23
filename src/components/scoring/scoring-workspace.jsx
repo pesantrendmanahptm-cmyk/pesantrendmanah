@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -100,7 +99,6 @@ function buildDraftMapForEnd(session, endNumber) {
 }
 
 export function ScoringWorkspaceClient({ actor, initialSession }) {
-  const router = useRouter();
   const [session, setSession] = useState(initialSession);
 
   const initialSavedEnds = computeSavedEndsCount(initialSession);
@@ -307,7 +305,6 @@ export function ScoringWorkspaceClient({ actor, initialSession }) {
       setSession(data.session);
       setStatusMessage(`✓ Rambahan ke-${activeEndNumber} berhasil disimpan.`);
       setViewMode("progress");
-      router.refresh();
     } catch {
       setErrorMessage("Terjadi kesalahan jaringan saat menyimpan rambahan.");
     } finally {
@@ -334,7 +331,6 @@ export function ScoringWorkspaceClient({ actor, initialSession }) {
       setSession(data.session);
       setStatusMessage("✓ Sesi skoring telah diselesaikan dan disimpan permanen.");
       setViewMode("progress");
-      router.refresh();
     } catch {
       setErrorMessage("Terjadi kesalahan jaringan saat menyelesaikan sesi.");
     } finally {

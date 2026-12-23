@@ -14,6 +14,7 @@ import {
   FileText,
   Home,
   LayoutGrid,
+  Loader2,
   LogOut,
   Menu,
   Package,
@@ -124,6 +125,10 @@ export function WorkspaceShell({
   const [loggingOut, setLoggingOut] = useState(false);
   const [localSearch, setLocalSearch] = useState(searchQuery);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [pendingNav, setPendingNav] = useState(null);
+
+  const activePendingHref =
+    pendingNav && pendingNav.fromPathname === pathname ? pendingNav.href : null;
 
   const dashboardHref =
     actor.role === ROLES.SUPER_ADMIN
@@ -219,20 +224,30 @@ export function WorkspaceShell({
           {core.map((item) => {
             const Icon = item.icon;
             const active = isActive(item);
+            const isPending = activePendingHref === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
+                prefetch
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  if (item.href !== pathname) {
+                    setPendingNav({ href: item.href, fromPathname: pathname });
+                  }
+                }}
                 className={cn(
-                  "flex h-[44px] items-center gap-[12px] rounded-[10px] px-[12px] text-[13px] transition-colors",
-                  active
+                  "flex h-[44px] items-center justify-between gap-[12px] rounded-[10px] px-[12px] text-[13px] transition-all duration-100 active:scale-[0.99]",
+                  active || isPending
                     ? "bg-[#ffda42] font-extrabold text-[#1d221e]"
                     : "font-semibold text-[#62675d] hover:bg-[#f6f5f2] hover:text-[#1d221e]"
                 )}
               >
-                <Icon className="size-[18px] shrink-0" />
-                <span className="truncate">{item.label}</span>
+                <span className="flex min-w-0 items-center gap-[12px]">
+                  <Icon className="size-[18px] shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {isPending && <Loader2 className="size-3.5 shrink-0 animate-spin text-[#1d221e]" />}
               </Link>
             );
           })}
@@ -245,20 +260,32 @@ export function WorkspaceShell({
               {management.map((item) => {
                 const Icon = item.icon;
                 const active = isActive(item);
+                const isPending = activePendingHref === item.href;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    onClick={() => setMobileMenuOpen(false)}
+                    prefetch
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      if (item.href !== pathname) {
+                        setPendingNav({ href: item.href, fromPathname: pathname });
+                      }
+                    }}
                     className={cn(
-                      "flex h-[40px] items-center gap-[11px] rounded-[10px] px-[12px] text-[12.5px] transition-colors",
-                      active
+                      "flex h-[40px] items-center justify-between gap-[11px] rounded-[10px] px-[12px] text-[12.5px] transition-all duration-100 active:scale-[0.99]",
+                      active || isPending
                         ? "bg-[#fff4c5] font-extrabold text-[#1d221e]"
                         : "font-semibold text-[#62675d] hover:bg-[#f6f5f2] hover:text-[#1d221e]"
                     )}
                   >
-                    <Icon className="size-[16px] shrink-0" />
-                    <span className="truncate">{item.label}</span>
+                    <span className="flex min-w-0 items-center gap-[11px]">
+                      <Icon className="size-[16px] shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {isPending && (
+                      <Loader2 className="size-3.5 shrink-0 animate-spin text-[#6b5111]" />
+                    )}
                   </Link>
                 );
               })}
@@ -289,6 +316,14 @@ export function WorkspaceShell({
 
   return (
     <div className="min-h-screen bg-[#f6f5f2] text-[#1d221e]">
+      {activePendingHref && (
+        <div
+          aria-hidden="true"
+          className="fixed left-0 right-0 top-0 z-50 h-[3px] overflow-hidden bg-[#fff4c5]"
+        >
+          <div className="h-full w-2/3 animate-pulse rounded-r-full bg-[#ffda42]" />
+        </div>
+      )}
       <div className="mx-auto flex min-h-screen max-w-[1440px]">
         {/* Sidebar Desktop */}
         <aside className="hidden w-[240px] shrink-0 border-r border-[#e7e6e0] bg-[#ffffff] lg:block">

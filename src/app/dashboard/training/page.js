@@ -14,10 +14,12 @@ export default async function TrainingPage() {
   if (!actor.isAuthenticated) redirect("/login?redirectTo=%2Fdashboard%2Ftraining");
   if (!hasPermission(actor.role, PERMISSIONS.TRAINING_READ)) redirect("/unauthorized");
 
-  const sessions = await listTrainingSessions(actor);
   const canManage = hasPermission(actor.role, PERMISSIONS.TRAINING_MANAGE);
-  const coaches = canManage ? await listCoachesForActor(actor) : [];
-  const athletes = canManage ? await listAthletesForActor(actor) : [];
+  const [sessions, coaches, athletes] = await Promise.all([
+    listTrainingSessions(actor),
+    canManage ? listCoachesForActor(actor) : Promise.resolve([]),
+    canManage ? listAthletesForActor(actor) : Promise.resolve([]),
+  ]);
 
   return (
     <WorkspaceShell actor={actor} pageTitle="Jadwal Latihan">

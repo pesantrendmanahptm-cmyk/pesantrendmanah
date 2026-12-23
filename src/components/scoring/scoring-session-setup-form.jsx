@@ -115,7 +115,6 @@ export function ScoringSessionSetupForm({ mode = "individual", actor, athletes =
       }
 
       router.push(`/dashboard/scoring/${data.session.id}`);
-      router.refresh();
     } catch {
       setErrorMsg("Terjadi kesalahan jaringan saat membuat sesi.");
       setSubmitting(false);

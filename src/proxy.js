@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { ROLES } from "./lib/permissions/constants.js";
 import { evaluateRouteAccess, normalizePath } from "./lib/permissions/guard.js";
 import { getSupabasePublicConfig, isSupabaseConfigured } from "./lib/supabase/config.js";
+import { signActorEnvelope } from "./lib/auth/actor-header.js";
 import {
   DEV_SESSION_COOKIE,
   getDummyStore,
@@ -28,9 +29,15 @@ export async function proxy(request) {
     return NextResponse.next();
   }
 
-  let response = NextResponse.next({ request });
+  // Hapus header internal agar klien tidak pernah bisa memalsukan aktor
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.delete("x-ptm-actor");
+  requestHeaders.delete("x-ptm-actor-sig");
+
+  let response = NextResponse.next({ request: { headers: requestHeaders } });
   let role = ROLES.GUEST;
   let status = "active";
+  let verifiedActor = null;
 
   if (isSupabaseConfigured()) {
     const { url, anonKey } = getSupabasePublicConfig();
@@ -41,7 +48,7 @@ export async function proxy(request) {
         },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
+          response = NextResponse.next({ request: { headers: requestHeaders } });
           cookiesToSet.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, options)
           );
@@ -56,13 +63,40 @@ export async function proxy(request) {
     if (user) {
       const { data: profile } = await supabase
         .from("profiles")
-        .select("primary_role, status")
+        .select(
+          "id, email, full_name, phone, avatar_url, primary_role, status, super_admin_profile:super_admin_profiles(id), coach_profile:coach_profiles(id), athlete_profile:athlete_profiles(id)"
+        )
         .eq("id", user.id)
         .maybeSingle();
 
       if (profile) {
         role = profile.primary_role;
         status = profile.status;
+        const superAdminRec = Array.isArray(profile.super_admin_profile)
+          ? profile.super_admin_profile[0]
+          : profile.super_admin_profile;
+        const coachRec = Array.isArray(profile.coach_profile)
+          ? profile.coach_profile[0]
+          : profile.coach_profile;
+        const athleteRec = Array.isArray(profile.athlete_profile)
+          ? profile.athlete_profile[0]
+          : profile.athlete_profile;
+
+        verifiedActor = {
+          userId: profile.id,
+          email: profile.email,
+          fullName: profile.full_name,
+          phone: profile.phone ?? null,
+          avatarUrl: profile.avatar_url ?? null,
+          role: profile.primary_role,
+          status: profile.status,
+          superAdminId:
+            profile.primary_role === ROLES.SUPER_ADMIN ? superAdminRec?.id ?? null : null,
+          athleteId: athleteRec?.id ?? null,
+          coachId: coachRec?.id ?? null,
+          isAuthenticated: true,
+          isDemo: false,
+        };
       }
     }
   } else if (process.env.NODE_ENV !== "production") {
@@ -75,6 +109,19 @@ export async function proxy(request) {
         role = user.primaryRole;
         status = user.status;
       }
+    }
+  }
+
+  if (verifiedActor) {
+    const signed = signActorEnvelope(verifiedActor);
+    if (signed) {
+      requestHeaders.set("x-ptm-actor", signed.payload);
+      requestHeaders.set("x-ptm-actor-sig", signed.signature);
+      const nextRes = NextResponse.next({ request: { headers: requestHeaders } });
+      response.cookies.getAll().forEach((cookie) => {
+        nextRes.cookies.set(cookie);
+      });
+      response = nextRes;
     }
   }
 

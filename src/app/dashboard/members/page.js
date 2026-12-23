@@ -11,12 +11,12 @@ export default async function MembersPage({ searchParams }) {
   const actor = await getCurrentActor();
   if (!actor.isAuthenticated) redirect("/login?redirectTo=%2Fdashboard%2Fmembers");
 
-  const resolvedSearchParams = await searchParams;
-  const members = await listAthletesForActor(actor);
-  const coaches =
-    actor.role === ROLES.SUPER_ADMIN || actor.role === ROLES.COACH
-      ? await listCoachesForActor(actor)
-      : [];
+  const canViewCoaches = actor.role === ROLES.SUPER_ADMIN || actor.role === ROLES.COACH;
+  const [resolvedSearchParams, members, coaches] = await Promise.all([
+    searchParams,
+    listAthletesForActor(actor),
+    canViewCoaches ? listCoachesForActor(actor) : Promise.resolve([]),
+  ]);
 
   return (
     <WorkspaceShell actor={actor} pageTitle="Anggota & Atlet">

@@ -35,7 +35,6 @@ export function ProductDetailClient({ product }) {
         return;
       }
       router.push("/dashboard/shop?cart=1");
-      router.refresh();
     } catch {
       setError("Tidak dapat terhubung ke server keranjang.");
     } finally {

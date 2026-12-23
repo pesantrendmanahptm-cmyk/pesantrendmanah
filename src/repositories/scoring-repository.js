@@ -656,40 +656,49 @@ export async function mutateScoringSessionArrows(actor, sessionId, operation) {
 
     const syncParticipantEndsToDb = async (participant, computed) => {
       if (participant.id) {
-        await supabase
+        const { error: delErr } = await supabase
           .from("scoring_ends")
           .delete()
           .eq("scoring_session_id", sessionId)
           .eq("participant_id", participant.id);
+        if (delErr) throw new Error(delErr.message);
       } else {
-        await supabase
+        const { error: delErr } = await supabase
           .from("scoring_ends")
           .delete()
           .eq("scoring_session_id", sessionId)
           .is("participant_id", null);
+        if (delErr) throw new Error(delErr.message);
       }
 
-      for (const end of computed.ends) {
-        const { data: savedEnd, error: endErr } = await supabase
+      if (computed.ends.length > 0) {
+        const { data: savedEnds, error: endErr } = await supabase
           .from("scoring_ends")
-          .insert({
-            scoring_session_id: sessionId,
-            participant_id: participant.id || null,
-            end_number: end.endNumber,
-            end_total: end.endTotal,
-            running_total: end.runningTotal,
-            x_count: end.xCount,
-            ten_count: end.tenCount,
-            miss_count: end.missCount,
-          })
-          .select("id")
-          .single();
+          .insert(
+            computed.ends.map((end) => ({
+              scoring_session_id: sessionId,
+              participant_id: participant.id || null,
+              end_number: end.endNumber,
+              end_total: end.endTotal,
+              running_total: end.runningTotal,
+              x_count: end.xCount,
+              ten_count: end.tenCount,
+              miss_count: end.missCount,
+            }))
+          )
+          .select("id, end_number");
         if (endErr) throw new Error(endErr.message);
 
-        if (end.arrows.length > 0) {
-          const { error: arrowErr } = await supabase.from("arrow_scores").insert(
-            end.arrows.map((arrow) => ({
-              scoring_end_id: savedEnd.id,
+        const endIdByNumber = new Map(
+          (savedEnds || []).map((row) => [Number(row.end_number), row.id])
+        );
+        const allArrows = [];
+        for (const end of computed.ends) {
+          const savedEndId = endIdByNumber.get(Number(end.endNumber));
+          if (!savedEndId) continue;
+          for (const arrow of end.arrows) {
+            allArrows.push({
+              scoring_end_id: savedEndId,
               scoring_session_id: sessionId,
               participant_id: participant.id || null,
               arrow_number: arrow.arrowNumber,
@@ -701,8 +710,12 @@ export async function mutateScoringSessionArrows(actor, sessionId, operation) {
               coord_x: arrow.coordX,
               coord_y: arrow.coordY,
               recorded_by: actor.userId,
-            }))
-          );
+            });
+          }
+        }
+
+        if (allArrows.length > 0) {
+          const { error: arrowErr } = await supabase.from("arrow_scores").insert(allArrows);
           if (arrowErr) throw new Error(arrowErr.message);
         }
       }
@@ -726,21 +739,23 @@ export async function mutateScoringSessionArrows(actor, sessionId, operation) {
 
     if (operation.type === "save_end") {
       if (Array.isArray(operation.participantsEnds) && operation.participantsEnds.length > 0) {
-        for (const item of operation.participantsEnds) {
-          const targetP = nextParticipants.find(
-            (p) =>
-              p.id === item.participantId ||
-              String(p.participantOrder) === String(item.participantId)
-          );
-          if (!targetP) throw new Error("Peserta sesi skoring tidak ditemukan.");
-          const computed = saveEndToEnds({
-            ends: targetP.ends,
-            endNumber: operation.endNumber,
-            arrows: item.arrows,
-            rule: effectiveRule,
-          });
-          await syncParticipantEndsToDb(targetP, computed);
-        }
+        await Promise.all(
+          operation.participantsEnds.map((item) => {
+            const targetP = nextParticipants.find(
+              (p) =>
+                p.id === item.participantId ||
+                String(p.participantOrder) === String(item.participantId)
+            );
+            if (!targetP) throw new Error("Peserta sesi skoring tidak ditemukan.");
+            const computed = saveEndToEnds({
+              ends: targetP.ends,
+              endNumber: operation.endNumber,
+              arrows: item.arrows,
+              rule: effectiveRule,
+            });
+            return syncParticipantEndsToDb(targetP, computed);
+          })
+        );
       } else {
         const targetP =
           nextParticipants.find((p) => p.id === operation.participantId) ||

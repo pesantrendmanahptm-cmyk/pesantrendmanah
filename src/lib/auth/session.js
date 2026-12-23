@@ -1,19 +1,17 @@
-import { cookies } from "next/headers";
+import { cache } from "react";
+import { cookies, headers } from "next/headers";
 import { ROLES } from "../permissions/constants.js";
 import { assertPermission, AuthorizationError } from "../permissions/guard.js";
 import { isDevDemoModeActive, isSupabaseConfigured } from "../supabase/config.js";
 import { createSupabaseServerClient } from "../supabase/server.js";
+import { verifyActorEnvelope } from "./actor-header.js";
 import {
   DEV_SESSION_COOKIE,
   getDummyStore,
   verifyDevSessionToken,
 } from "../store/dummy-store.js";
 
-/**
- * Mengambil aktor terautentikasi saat ini di sisi server.
- * Mendukung Supabase Auth (produksi/terkonfigurasi) serta Dummy Store Session (development).
- */
-export async function getCurrentActor() {
+async function resolveCurrentActorUncached() {
   const guestActor = {
     userId: null,
     email: null,
@@ -29,6 +27,19 @@ export async function getCurrentActor() {
   };
 
   if (isSupabaseConfigured()) {
+    try {
+      const headerStore = await headers();
+      const verified = verifyActorEnvelope(
+        headerStore.get("x-ptm-actor"),
+        headerStore.get("x-ptm-actor-sig")
+      );
+      if (verified && verified.userId) {
+        return verified;
+      }
+    } catch {
+      // Diabaikan bila dipanggil di luar konteks HTTP request (mis. unit test).
+    }
+
     const supabase = await createSupabaseServerClient();
     if (!supabase) return guestActor;
 
@@ -43,7 +54,9 @@ export async function getCurrentActor() {
 
     const { data: profile } = await supabase
       .from("profiles")
-      .select("id, email, full_name, phone, avatar_url, primary_role, status")
+      .select(
+        "id, email, full_name, phone, avatar_url, primary_role, status, super_admin_profile:super_admin_profiles(id), coach_profile:coach_profiles(id), athlete_profile:athlete_profiles(id)"
+      )
       .eq("id", user.id)
       .maybeSingle();
 
@@ -51,26 +64,15 @@ export async function getCurrentActor() {
       return guestActor;
     }
 
-    const [{ data: superAdminProfile }, { data: athleteProfile }, { data: coachProfile }] =
-      await Promise.all([
-        profile.primary_role === ROLES.SUPER_ADMIN
-          ? supabase
-              .from("super_admin_profiles")
-              .select("id")
-              .eq("profile_id", user.id)
-              .maybeSingle()
-          : Promise.resolve({ data: null }),
-        supabase
-          .from("athlete_profiles")
-          .select("id")
-          .eq("profile_id", user.id)
-          .maybeSingle(),
-        supabase
-          .from("coach_profiles")
-          .select("id")
-          .eq("profile_id", user.id)
-          .maybeSingle(),
-      ]);
+    const superAdminRec = Array.isArray(profile.super_admin_profile)
+      ? profile.super_admin_profile[0]
+      : profile.super_admin_profile;
+    const coachRec = Array.isArray(profile.coach_profile)
+      ? profile.coach_profile[0]
+      : profile.coach_profile;
+    const athleteRec = Array.isArray(profile.athlete_profile)
+      ? profile.athlete_profile[0]
+      : profile.athlete_profile;
 
     return {
       userId: profile.id,
@@ -80,9 +82,10 @@ export async function getCurrentActor() {
       avatarUrl: profile.avatar_url ?? null,
       role: profile.primary_role,
       status: profile.status,
-      superAdminId: superAdminProfile?.id ?? null,
-      athleteId: athleteProfile?.id ?? null,
-      coachId: coachProfile?.id ?? null,
+      superAdminId:
+        profile.primary_role === ROLES.SUPER_ADMIN ? superAdminRec?.id ?? null : null,
+      athleteId: athleteRec?.id ?? null,
+      coachId: coachRec?.id ?? null,
       isAuthenticated: true,
       isDemo: false,
     };
@@ -122,6 +125,12 @@ export async function getCurrentActor() {
 
   return guestActor;
 }
+
+/**
+ * Mengambil aktor terautentikasi saat ini di sisi server (ter-cache per request React).
+ * Mendukung Supabase Auth (produksi/terkonfigurasi) serta Dummy Store Session (development).
+ */
+export const getCurrentActor = cache(resolveCurrentActorUncached);
 
 /**
  * Memastikan request memiliki aktor terautentikasi aktif dan (opsional) permission tertentu.

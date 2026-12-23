@@ -6,6 +6,7 @@ import {
   formatMonthYearID,
   formatStatusLabelID,
 } from "../src/lib/utils/formatters.js";
+import { signActorEnvelope, verifyActorEnvelope } from "../src/lib/auth/actor-header.js";
 import {
   checkRateLimit,
   RateLimitError,
@@ -202,5 +203,21 @@ describe("SEO & Lokalisasi Bahasa Indonesia", () => {
     expect(formatStatusLabelID("pending_payment")).toBe("Menunggu Bayar");
     expect(formatStatusLabelID("published")).toBe("Terbit");
     expect(formatStatusLabelID("completed")).toBe("Selesai");
+  });
+
+  it("memverifikasi signature HMAC actor-header dan menolak manipulasi payload", () => {
+    process.env.PTM_INTERNAL_ACTOR_SECRET = "test-internal-actor-secret-only";
+    const actor = { userId: "user-1", role: ROLES.SUPER_ADMIN, status: "active" };
+    const signed = signActorEnvelope(actor);
+    expect(signed).toBeTruthy();
+
+    expect(verifyActorEnvelope(signed.payload, signed.signature)).toEqual(actor);
+    expect(verifyActorEnvelope(signed.payload, "invalid-sig")).toBeNull();
+
+    const tamperedPayload = Buffer.from(
+      JSON.stringify({ actor: { ...actor, role: ROLES.MEMBER }, exp: Date.now() + 10000 })
+    ).toString("base64url");
+    expect(verifyActorEnvelope(tamperedPayload, signed.signature)).toBeNull();
+    delete process.env.PTM_INTERNAL_ACTOR_SECRET;
   });
 });

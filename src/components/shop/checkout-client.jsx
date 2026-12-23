@@ -46,7 +46,6 @@ export function CheckoutClient({ actor, cart }) {
         return;
       }
       router.push(`/dashboard/shop/orders/${data.order.id}`);
-      router.refresh();
     } catch {
       setServerError("Gagal menghubungi server checkout.");
     }

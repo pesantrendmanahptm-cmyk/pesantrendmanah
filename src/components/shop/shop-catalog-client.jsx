@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Package, Search, X } from "lucide-react";
+import { calculateCartSummary } from "@/features/shop/cart-calculator";
 import { formatIDR } from "@/lib/utils/formatters";
 import { PERMISSIONS } from "@/lib/permissions/constants";
 import { hasPermission } from "@/lib/permissions/matrix";
@@ -18,8 +19,10 @@ export function ShopCatalogClient({ actor, initialCategories, initialProducts, i
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState(initialCart);
   const [cartOpen, setCartOpen] = useState(openCartInitially);
-  const [busyProductId, setBusyProductId] = useState(null);
+  const [syncingCount, setSyncingCount] = useState(0);
   const [toast, setToast] = useState({ type: "", text: "" });
+  const latestCartRef = useRef(initialCart);
+  const syncQueueRef = useRef(Promise.resolve());
 
   const canManageProducts = hasPermission(actor.role, PERMISSIONS.SHOP_PRODUCTS_MANAGE);
 
@@ -45,43 +48,100 @@ export function ShopCatalogClient({ actor, initialCategories, initialProducts, i
     return true;
   });
 
-  async function mutateCart(productId, quantity, mode = "increment") {
-    setBusyProductId(productId);
-    setToast({ type: "", text: "" });
-    try {
-      const res = await fetch("/api/shop/cart", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId, quantity, mode }),
-      });
-      let data = {};
-      try {
-        data = await res.json();
-      } catch {
-        data = {};
-      }
-      if (!res.ok) {
-        setToast({ type: "error", text: data.error || "Gagal memperbarui keranjang." });
-        if (!cartOpen && typeof window !== "undefined") {
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }
-        return;
-      }
-      setCart(data.cart);
-      if (mode === "increment" && quantity > 0) {
-        setCartOpen(true);
-      }
-    } catch {
+  function mutateCart(productId, quantity, mode = "increment") {
+    const product = initialProducts.find((p) => p.id === productId);
+    const prevCart = latestCartRef.current || cart;
+    const prevItems = prevCart?.items || [];
+    const existingItem = prevItems.find((i) => i.productId === productId);
+
+    const targetQty =
+      mode === "set"
+        ? Number(quantity)
+        : (existingItem ? Number(existingItem.quantity) : 0) + Number(quantity);
+
+    const availStock = existingItem?.availableStock ?? product?.stockQuantity ?? 0;
+    if (targetQty > availStock) {
       setToast({
         type: "error",
-        text: "Tidak dapat terhubung ke server keranjang. Periksa koneksi Anda.",
+        text: `Stok "${existingItem?.productName || product?.name || "produk"}" tersisa ${availStock}.`,
       });
       if (!cartOpen && typeof window !== "undefined") {
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
-    } finally {
-      setBusyProductId(null);
+      return;
     }
+
+    let nextRawItems;
+    if (targetQty <= 0) {
+      nextRawItems = prevItems.filter((i) => i.productId !== productId);
+    } else if (existingItem) {
+      nextRawItems = prevItems.map((i) =>
+        i.productId === productId ? { ...i, quantity: targetQty } : i
+      );
+    } else if (product) {
+      nextRawItems = [
+        ...prevItems,
+        {
+          productId: product.id,
+          variantId: null,
+          quantity: targetQty,
+          productName: product.name,
+          variantName: product.subtitle || null,
+          imageUrl: product.imageUrl || "/images/figma/product-barebow-core-25.png",
+          unitPriceIdr: product.priceIdr,
+          availableStock: product.stockQuantity,
+          isActive: product.isActive,
+        },
+      ];
+    } else {
+      nextRawItems = prevItems;
+    }
+
+    const optimisticCart = calculateCartSummary(nextRawItems);
+    latestCartRef.current = optimisticCart;
+    setCart(optimisticCart);
+    setToast({ type: "", text: "" });
+    if (mode === "increment" && quantity > 0) {
+      setCartOpen(true);
+    }
+
+    setSyncingCount((c) => c + 1);
+    syncQueueRef.current = syncQueueRef.current.then(async () => {
+      try {
+        const res = await fetch("/api/shop/cart", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            productId,
+            quantity: Math.max(0, targetQty),
+            mode: "set",
+          }),
+        });
+        let data = {};
+        try {
+          data = await res.json();
+        } catch {
+          data = {};
+        }
+        if (!res.ok) {
+          latestCartRef.current = prevCart;
+          setCart(prevCart);
+          setToast({ type: "error", text: data.error || "Gagal memperbarui keranjang." });
+          return;
+        }
+        latestCartRef.current = data.cart;
+        setCart(data.cart);
+      } catch {
+        latestCartRef.current = prevCart;
+        setCart(prevCart);
+        setToast({
+          type: "error",
+          text: "Tidak dapat terhubung ke server keranjang. Periksa koneksi Anda.",
+        });
+      } finally {
+        setSyncingCount((c) => Math.max(0, c - 1));
+      }
+    });
   }
 
   return (
@@ -262,14 +322,10 @@ export function ShopCatalogClient({ actor, initialCategories, initialProducts, i
                   </span>
                   <Button
                     size="sm"
-                    disabled={prod.stockQuantity < 1 || busyProductId === prod.id}
+                    disabled={prod.stockQuantity < 1}
                     onClick={() => mutateCart(prod.id, 1, "increment")}
                   >
-                    {prod.stockQuantity < 1
-                      ? "Stok Habis"
-                      : busyProductId === prod.id
-                      ? "Menambah..."
-                      : "+ Tambah ke Keranjang"}
+                    {prod.stockQuantity < 1 ? "Stok Habis" : "+ Tambah ke Keranjang"}
                   </Button>
                 </div>
               </div>
@@ -374,11 +430,10 @@ export function ShopCatalogClient({ actor, initialCategories, initialProducts, i
                       <div className="flex items-center gap-[5px]">
                         <button
                           type="button"
-                          disabled={busyProductId === item.productId}
                           onClick={() =>
                             mutateCart(item.productId, item.quantity - 1, "set")
                           }
-                          className="flex size-[28px] cursor-pointer items-center justify-center rounded-[9px] bg-white text-[12px] font-extrabold text-[#1d221e]"
+                          className="flex size-[28px] cursor-pointer items-center justify-center rounded-[9px] bg-white text-[12px] font-extrabold text-[#1d221e] active:scale-95"
                         >
                           −
                         </button>
@@ -387,14 +442,11 @@ export function ShopCatalogClient({ actor, initialCategories, initialProducts, i
                         </span>
                         <button
                           type="button"
-                          disabled={
-                            busyProductId === item.productId ||
-                            item.quantity >= item.availableStock
-                          }
+                          disabled={item.quantity >= item.availableStock}
                           onClick={() =>
                             mutateCart(item.productId, item.quantity + 1, "set")
                           }
-                          className="flex size-[28px] cursor-pointer items-center justify-center rounded-[9px] bg-white text-[12px] font-extrabold text-[#1d221e] disabled:opacity-40"
+                          className="flex size-[28px] cursor-pointer items-center justify-center rounded-[9px] bg-white text-[12px] font-extrabold text-[#1d221e] active:scale-95 disabled:opacity-40"
                         >
                           +
                         </button>
@@ -418,11 +470,11 @@ export function ShopCatalogClient({ actor, initialCategories, initialProducts, i
                 </span>
               </div>
               <Button
-                disabled={cart.items.length === 0 || cart.hasStockIssues}
+                disabled={cart.items.length === 0 || cart.hasStockIssues || syncingCount > 0}
                 onClick={() => router.push("/dashboard/shop/checkout")}
                 className="h-[40px] w-full text-[12px]"
               >
-                Lanjut ke Checkout →
+                {syncingCount > 0 ? "Menyimpan keranjang..." : "Lanjut ke Checkout →"}
               </Button>
             </div>
           </aside>

@@ -1,12 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentActor } from "@/lib/auth/session";
 import { ROLES } from "@/lib/permissions/constants";
-import {
-  getScoringSessionById,
-  listScoringRules,
-  listScoringSessionsForActor,
-} from "@/repositories/scoring-repository";
-import { listAthletesForActor } from "@/repositories/users-repository";
+import { getScoringSessionById } from "@/repositories/scoring-repository";
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
 import { ScoringWorkspaceClient } from "@/components/scoring/scoring-workspace";
 
@@ -23,22 +18,10 @@ export default async function ScoringSessionDetailPage({ params }) {
   if (!session) redirect("/dashboard/scoring");
   if (session.forbidden) redirect("/unauthorized");
 
-  const [sessions, rules, athletes] = await Promise.all([
-    listScoringSessionsForActor(actor),
-    listScoringRules(actor),
-    listAthletesForActor(actor),
-  ]);
-
   const modeLabel = session.scoringMode === "group" ? "Skoring Bersama" : "Scoring Individu";
   return (
     <WorkspaceShell actor={actor} pageTitle={`Skoring — ${modeLabel}`}>
-      <ScoringWorkspaceClient
-        actor={actor}
-        initialSession={session}
-        athletes={athletes}
-        rules={rules}
-        allSessions={sessions}
-      />
+      <ScoringWorkspaceClient actor={actor} initialSession={session} />
     </WorkspaceShell>
   );
 }

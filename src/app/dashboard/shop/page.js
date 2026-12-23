@@ -12,9 +12,11 @@ export default async function ShopPage({ searchParams }) {
   if (!actor.isAuthenticated) redirect("/login?redirectTo=%2Fdashboard%2Fshop");
   if (!hasPermission(actor.role, PERMISSIONS.SHOP_CATALOG_READ)) redirect("/unauthorized");
 
-  const resolvedSearchParams = await searchParams;
-  const catalog = await listShopCatalog(actor);
-  const cart = await getCartForUser(actor);
+  const [resolvedSearchParams, catalog, cart] = await Promise.all([
+    searchParams,
+    listShopCatalog(actor),
+    getCartForUser(actor),
+  ]);
   const openCartInitially = resolvedSearchParams?.cart === "1";
 
   return (
