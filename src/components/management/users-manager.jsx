@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Plus, Search, UserCog } from "lucide-react";
 import { ROLE_LABELS, ROLES } from "@/lib/permissions/constants";
-import { formatDateID } from "@/lib/utils/formatters";
+import { formatDateID, formatStatusLabelID } from "@/lib/utils/formatters";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +24,7 @@ export function UsersManagerClient({ initialUsers }) {
     phone: "",
     primaryRole: ROLES.MEMBER,
     status: "active",
+    password: "",
   });
 
   const pageSize = 6;
@@ -59,7 +60,14 @@ export function UsersManagerClient({ initialUsers }) {
         return;
       }
       setUsers((prev) => [data.user, ...prev]);
-      setForm({ fullName: "", email: "", phone: "", primaryRole: ROLES.MEMBER, status: "active" });
+      setForm({
+        fullName: "",
+        email: "",
+        phone: "",
+        primaryRole: ROLES.MEMBER,
+        status: "active",
+        password: "",
+      });
       setShowCreate(false);
       setFeedback({ type: "success", text: `Pengguna ${data.user.fullName} berhasil dibuat.` });
     } finally {
@@ -118,15 +126,17 @@ export function UsersManagerClient({ initialUsers }) {
       {showCreate && (
         <form
           onSubmit={handleCreateUser}
-          className="grid grid-cols-1 gap-3 rounded-[16px] border border-[#e7e6e0] bg-white p-4 sm:grid-cols-2 lg:grid-cols-5"
+          className="grid grid-cols-1 gap-3 rounded-[16px] border border-[#e7e6e0] bg-white p-4 sm:grid-cols-2 lg:grid-cols-6"
         >
           <Input
+            aria-label="Nama lengkap"
             placeholder="Nama lengkap"
             required
             value={form.fullName}
             onChange={(e) => setForm({ ...form, fullName: e.target.value })}
           />
           <Input
+            aria-label="Email pengguna"
             type="email"
             placeholder="Email"
             required
@@ -134,11 +144,13 @@ export function UsersManagerClient({ initialUsers }) {
             onChange={(e) => setForm({ ...form, email: e.target.value })}
           />
           <Input
+            aria-label="Nomor telepon"
             placeholder="No. Telepon"
             value={form.phone}
             onChange={(e) => setForm({ ...form, phone: e.target.value })}
           />
           <Select
+            aria-label="Role pengguna baru"
             value={form.primaryRole}
             onChange={(e) => setForm({ ...form, primaryRole: e.target.value })}
           >
@@ -146,6 +158,13 @@ export function UsersManagerClient({ initialUsers }) {
             <option value={ROLES.COACH}>Pelatih</option>
             <option value={ROLES.SUPER_ADMIN}>Super Admin</option>
           </Select>
+          <Input
+            aria-label="Password awal opsional"
+            type="password"
+            placeholder="Password (default: PesanTrend2026!)"
+            value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+          />
           <div className="flex gap-2">
             <Button type="submit" disabled={submitting} className="flex-1">
               {submitting ? "Menyimpan..." : "Simpan"}
@@ -247,6 +266,7 @@ export function UsersManagerClient({ initialUsers }) {
                   </td>
                   <td className="px-3 py-3">
                     <Select
+                      aria-label={`Ubah role untuk ${u.fullName}`}
                       className="h-8 w-[140px] text-[11px]"
                       value={u.primaryRole}
                       onChange={(e) => handleUpdateUser(u.id, { primaryRole: e.target.value })}
@@ -258,7 +278,7 @@ export function UsersManagerClient({ initialUsers }) {
                   </td>
                   <td className="px-3 py-3">
                     <Badge variant={u.status === "active" ? "green" : "red"}>
-                      {u.status === "active" ? "Aktif" : u.status}
+                      {formatStatusLabelID(u.status)}
                     </Badge>
                   </td>
                   <td className="px-3 py-3 font-medium text-[#62675d]">
@@ -299,10 +319,13 @@ export function UsersManagerClient({ initialUsers }) {
                     </p>
                   )}
                 </div>
-                <Badge variant={u.status === "active" ? "green" : "red"}>{u.status}</Badge>
+                <Badge variant={u.status === "active" ? "green" : "red"}>
+                  {formatStatusLabelID(u.status)}
+                </Badge>
               </div>
               <div className="mt-2.5 flex items-center gap-2">
                 <Select
+                  aria-label={`Ubah role ${u.fullName}`}
                   className="h-9 text-[12px]"
                   value={u.primaryRole}
                   onChange={(e) => handleUpdateUser(u.id, { primaryRole: e.target.value })}

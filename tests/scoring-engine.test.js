@@ -9,9 +9,9 @@ import {
 } from "../src/features/scoring/engine.js";
 
 const recurveRule = {
-  code: "WA-REC-70M",
-  name: "Recurve Outdoor 70m",
-  discipline: "Recurve",
+  code: "PTM-PERPANI-70M",
+  name: "Busur Perpani Outdoor 70m",
+  discipline: "Busur Perpani",
   targetFace: "WA_122cm_10ring",
   distanceMeters: 70,
   arrowsPerEnd: 6,
@@ -23,11 +23,11 @@ const recurveRule = {
 };
 
 const compound6RingRule = {
-  code: "WA-COMP-50M",
-  name: "Compound Outdoor 50m",
-  discipline: "Compound",
+  code: "PTM-JEMP-30M",
+  name: "Jemparingan 30m 6-Ring",
+  discipline: "Jemparingan",
   targetFace: "WA_80cm_6ring",
-  distanceMeters: 50,
+  distanceMeters: 30,
   arrowsPerEnd: 3,
   totalEnds: 2,
   scoreFormat: "10_to_5_m",

@@ -31,9 +31,9 @@ export async function POST(request) {
     }
     const coach = await createCoachByAdmin(actor, {
       ...parsed.data,
-      fullName: body.fullName,
-      email: body.email,
-      phone: body.phone,
+      fullName: String(body.fullName).trim(),
+      email: String(body.email).trim().toLowerCase(),
+      phone: body.phone || null,
     });
     return NextResponse.json({ coach }, { status: 201 });
   } catch (error) {

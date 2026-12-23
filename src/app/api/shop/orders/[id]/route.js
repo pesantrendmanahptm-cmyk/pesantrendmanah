@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { requireActor } from "@/lib/auth/session";
 import { handleApiError } from "@/lib/utils/api-response";
 import {
+  orderStatusUpdateSchema,
+  paymentProofSchema,
+  paymentVerificationSchema,
+} from "@/schemas/shop";
+import {
   getOrderByIdForActor,
   submitManualPaymentConfirmation,
   updateOrderStatusByAdmin,
@@ -35,23 +40,44 @@ export async function PATCH(request, context) {
     const body = await request.json();
 
     if (body.action === "submit_payment_proof") {
+      const parsed = paymentProofSchema.safeParse(body);
+      if (!parsed.success) {
+        return NextResponse.json(
+          { error: parsed.error.issues[0]?.message || "Konfirmasi pembayaran tidak valid." },
+          { status: 400 }
+        );
+      }
       const order = await submitManualPaymentConfirmation(actor, id, {
-        transferReference: body.transferReference,
-        notes: body.notes,
+        transferReference: parsed.data.transferReference,
+        notes: parsed.data.notes || "",
       });
       return NextResponse.json({ order });
     }
 
     if (body.action === "verify_payment") {
+      const parsed = paymentVerificationSchema.safeParse(body);
+      if (!parsed.success) {
+        return NextResponse.json(
+          { error: parsed.error.issues[0]?.message || "Keputusan verifikasi tidak valid." },
+          { status: 400 }
+        );
+      }
       const order = await verifyOrderPaymentByAdmin(actor, id, {
-        decision: body.decision,
-        notes: body.notes,
+        decision: parsed.data.decision,
+        notes: parsed.data.notes || "",
       });
       return NextResponse.json({ order });
     }
 
     if (body.action === "update_status") {
-      const order = await updateOrderStatusByAdmin(actor, id, body.orderStatus);
+      const parsed = orderStatusUpdateSchema.safeParse(body);
+      if (!parsed.success) {
+        return NextResponse.json(
+          { error: parsed.error.issues[0]?.message || "Status pesanan tidak valid." },
+          { status: 400 }
+        );
+      }
+      const order = await updateOrderStatusByAdmin(actor, id, parsed.data.orderStatus);
       return NextResponse.json({ order });
     }
 

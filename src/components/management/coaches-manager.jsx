@@ -3,10 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Plus } from "lucide-react";
+import { ARCHERY_DISCIPLINES, DEFAULT_ARCHERY_DISCIPLINE } from "@/lib/config/club";
 import { ROLES } from "@/lib/permissions/constants";
-import { formatDateID } from "@/lib/utils/formatters";
+import { formatDateID, formatStatusLabelID } from "@/lib/utils/formatters";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, Select } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 
 export function CoachesManagerClient({ actor, initialCoaches }) {
@@ -18,9 +19,10 @@ export function CoachesManagerClient({ actor, initialCoaches }) {
     fullName: "",
     email: "",
     phone: "",
-    specialization: "Recurve",
+    specialization: DEFAULT_ARCHERY_DISCIPLINE,
     certificationLevel: "Pelatih Klub",
     experienceYears: 2,
+    password: "",
   });
 
   const isSuperAdmin = actor.role === ROLES.SUPER_ADMIN;
@@ -101,16 +103,35 @@ export function CoachesManagerClient({ actor, initialCoaches }) {
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
           />
-          <Input
-            placeholder="Spesialisasi (Recurve/Compound)"
-            required
+          <Select
+            aria-label="Spesialisasi kategori busur"
             value={form.specialization}
             onChange={(e) => setForm({ ...form, specialization: e.target.value })}
-          />
+          >
+            {ARCHERY_DISCIPLINES.map((disc) => (
+              <option key={disc} value={disc}>
+                {disc}
+              </option>
+            ))}
+          </Select>
           <Input
+            aria-label="Sertifikasi pelatih"
             placeholder="Sertifikasi"
             value={form.certificationLevel}
             onChange={(e) => setForm({ ...form, certificationLevel: e.target.value })}
+          />
+          <Input
+            aria-label="Nomor WhatsApp pelatih"
+            placeholder="No. Telepon (opsional)"
+            value={form.phone}
+            onChange={(e) => setForm({ ...form, phone: e.target.value })}
+          />
+          <Input
+            aria-label="Password akun pelatih"
+            type="password"
+            placeholder="Password awal (default: PesanTrend2026!)"
+            value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
           />
           <div className="flex gap-2">
             <Button type="submit" className="flex-1">
@@ -132,7 +153,9 @@ export function CoachesManagerClient({ actor, initialCoaches }) {
             <div>
               <div className="flex items-center justify-between">
                 <Badge variant="yellow">{coach.coachCode}</Badge>
-                <Badge variant="green">{coach.status}</Badge>
+                <Badge variant={coach.status === "active" ? "green" : "default"}>
+                  {formatStatusLabelID(coach.status)}
+                </Badge>
               </div>
               <h2 className="mt-2 text-[20px] font-extrabold text-[#1d221e]">{coach.fullName}</h2>
               <p className="text-[12px] font-bold text-[#b54814]">

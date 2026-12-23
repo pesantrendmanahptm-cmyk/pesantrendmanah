@@ -3,10 +3,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Calendar, Package, Target, Trophy } from "lucide-react";
 import { getCurrentActor } from "@/lib/auth/session";
+import { DEFAULT_ARCHERY_DISCIPLINE } from "@/lib/config/club";
 import { PERMISSIONS } from "@/lib/permissions/constants";
 import { hasPermission } from "@/lib/permissions/matrix";
 import { getMemberDashboardData } from "@/repositories/dashboard-repository";
-import { formatDateID, formatIDR } from "@/lib/utils/formatters";
+import { formatDateID, formatIDR, formatStatusLabelID } from "@/lib/utils/formatters";
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
 import { WeeklyPerformanceChart } from "@/components/charts/weekly-performance-chart";
 import { Badge } from "@/components/ui/badge";
@@ -34,7 +35,7 @@ export default async function MemberDashboardPage() {
               Halo, {actor.fullName}
             </h1>
             <p className="text-[14px] font-medium text-[#62675d]">
-              Disiplin Utama: {data.athlete?.primaryDiscipline || "Recurve"} · Pantau skor dan
+              Disiplin Utama: {data.athlete?.primaryDiscipline || DEFAULT_ARCHERY_DISCIPLINE} · Pantau skor dan
               jadwal latihanmu.
             </p>
           </div>
@@ -215,7 +216,7 @@ export default async function MemberDashboardPage() {
                       </p>
                     </div>
                     <Badge variant={ord.paymentStatus === "verified" ? "green" : "yellow"}>
-                      {ord.orderStatus}
+                      {formatStatusLabelID(ord.orderStatus)}
                     </Badge>
                   </Link>
                 ))}

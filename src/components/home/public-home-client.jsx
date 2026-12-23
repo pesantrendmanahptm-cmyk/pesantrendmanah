@@ -1,8 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { formatIDR } from "@/lib/utils/formatters";
+import { CLUB_INFO } from "@/lib/config/club";
+import { formatIDR, formatMonthYearID } from "@/lib/utils/formatters";
 import { getDashboardPathForRole } from "@/lib/permissions/guard";
 import { ROLES } from "@/lib/permissions/constants";
+import { PublicMobileNav } from "./public-mobile-nav";
 
 /**
  * Halaman Beranda Publik (`01 · Beranda Publik` dari Figma node 7:2).
@@ -11,6 +13,7 @@ import { ROLES } from "@/lib/permissions/constants";
 export function PublicHomeView({ actor, data }) {
   const isAuthenticated = actor?.isAuthenticated && actor.role !== ROLES.GUEST;
   const dashboardHref = getDashboardPathForRole(actor?.role);
+  const currentMonthYear = formatMonthYearID();
 
   const programs = [
     {
@@ -38,12 +41,12 @@ export function PublicHomeView({ actor, data }) {
     <div className="flex min-h-screen flex-col bg-[#f6f5f2] text-[#1d221e]">
       {/* Navigasi Publik (Figma 7:3) */}
       <header className="sticky top-0 z-30 border-b border-[#e7e6e0]/70 bg-[#ffffff]">
-        <div className="mx-auto flex h-[80px] max-w-[1440px] items-center justify-between px-4 sm:h-[88px] sm:px-8 lg:px-[80px]">
+        <div className="relative mx-auto flex h-[80px] max-w-[1440px] items-center justify-between px-4 sm:h-[88px] sm:px-8 lg:px-[80px]">
           <Link href="/" className="flex items-center gap-[11px]">
             <div className="flex size-[38px] items-center justify-center rounded-[10px] bg-[#ffda42]">
               <Image
                 src="/icons/figma/target-dark.svg"
-                alt="PesanTrendManah"
+                alt="Logo PesanTrendManah"
                 width={20}
                 height={20}
               />
@@ -64,13 +67,13 @@ export function PublicHomeView({ actor, data }) {
               Program
             </a>
             <a
-              href="#jadwal-peringkat"
+              href="#jadwal-latihan"
               className="text-[13px] font-semibold text-[#62675d] transition-colors hover:text-[#1d221e]"
             >
               Jadwal Latber
             </a>
             <a
-              href="#jadwal-peringkat"
+              href="#papan-peringkat"
               className="text-[13px] font-semibold text-[#62675d] transition-colors hover:text-[#1d221e]"
             >
               Peringkat
@@ -87,18 +90,19 @@ export function PublicHomeView({ actor, data }) {
             {isAuthenticated ? (
               <Link
                 href={dashboardHref}
-                className="inline-flex h-[44px] items-center justify-center rounded-[10px] bg-[#ffda42] px-[16px] text-[13px] font-extrabold text-[#1d221e] hover:bg-[#ffd11a]"
+                className="inline-flex h-[42px] items-center justify-center rounded-[10px] bg-[#ffda42] px-[16px] text-[13px] font-extrabold text-[#1d221e] hover:bg-[#ffd11a] sm:h-[44px]"
               >
                 Dasbor Saya
               </Link>
             ) : (
               <Link
                 href="/login"
-                className="inline-flex h-[44px] items-center justify-center rounded-[10px] bg-[#1d221e] px-[16px] text-[13px] font-bold text-white hover:bg-[#222923]"
+                className="inline-flex h-[42px] items-center justify-center rounded-[10px] bg-[#1d221e] px-[16px] text-[13px] font-bold text-white hover:bg-[#222923] sm:h-[44px]"
               >
                 Masuk
               </Link>
             )}
+            <PublicMobileNav isAuthenticated={isAuthenticated} dashboardHref={dashboardHref} />
           </div>
         </div>
       </header>
@@ -112,6 +116,7 @@ export function PublicHomeView({ actor, data }) {
               alt="Pemanah berlatih di lapangan PesanTrendManah"
               fill
               priority
+              sizes="(max-width: 768px) 100vw, 62vw"
               className="object-cover object-center"
             />
             <div
@@ -126,7 +131,7 @@ export function PublicHomeView({ actor, data }) {
 
           <div className="relative z-10 flex max-w-[600px] flex-col items-start gap-[17px] px-6 py-8 sm:px-[48px] sm:py-[55px]">
             <span className="rounded-[7px] bg-[#ffda42] px-[9px] py-[5px] text-[10px] font-extrabold text-[#1d221e]">
-              ● KLUB PANAHAN / BANDUNG
+              ● KLUB PANAHAN / {CLUB_INFO.cityShort.toUpperCase()}
             </span>
             <h1 className="text-[36px] font-extrabold leading-[1.15] tracking-[-1.2px] text-white sm:text-[50px] lg:text-[61px] lg:leading-[76px] lg:tracking-[-2.44px]">
               Bidik Lebih Jauh.
@@ -208,55 +213,64 @@ export function PublicHomeView({ actor, data }) {
         </section>
 
         {/* Jadwal & Peringkat (Figma 7:6) */}
-        <section
-          id="jadwal-peringkat"
-          className="grid grid-cols-1 gap-[20px] pt-1 lg:grid-cols-2"
-        >
+        <section className="grid grid-cols-1 gap-[20px] pt-1 lg:grid-cols-2">
           {/* Latber Mendatang */}
-          <div className="flex flex-col gap-[12px] rounded-[18px] border border-[#e7e6e0] bg-[#ffffff] px-[22px] py-[18px]">
+          <div
+            id="jadwal-latihan"
+            className="flex flex-col gap-[12px] rounded-[18px] border border-[#e7e6e0] bg-[#ffffff] px-[22px] py-[18px]"
+          >
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[21px] font-extrabold leading-[29px] text-[#1d221e] sm:text-[23px]">
                 Latber mendatang
               </h2>
               <span className="rounded-[7px] bg-[#fff4c5] px-[9px] py-[5px] text-[10px] font-extrabold text-[#6b5111]">
-                DESEMBER 2026
+                {currentMonthYear}
               </span>
             </div>
 
-            <div className="flex flex-col gap-[12px]">
-              {data.upcomingSessions.map((ses) => (
-                <div
-                  key={ses.id}
-                  className="flex items-center justify-between gap-3 rounded-[10px] bg-[#f7f6f3] px-[10px] py-[8px]"
-                >
-                  <div className="flex items-center gap-[12px]">
-                    <div className="flex h-[44px] w-[48px] shrink-0 flex-col items-center justify-center rounded-[8px] bg-[#fff4c5] text-[#1d221e]">
-                      <span className="text-[17px] font-extrabold leading-[21px]">
-                        {ses.dayNumber}
-                      </span>
-                      <span className="text-[9px] font-extrabold leading-[11px]">
-                        {ses.monthShort}
-                      </span>
+            {data.upcomingSessions.length === 0 ? (
+              <div className="rounded-[10px] bg-[#f7f6f3] px-4 py-6 text-center text-[13px] font-medium text-[#62675d]">
+                Jadwal latihan & Latber terbaru akan segera diumumkan.
+              </div>
+            ) : (
+              <div className="flex flex-col gap-[12px]">
+                {data.upcomingSessions.map((ses) => (
+                  <div
+                    key={ses.id}
+                    className="flex items-center justify-between gap-3 rounded-[10px] bg-[#f7f6f3] px-[10px] py-[8px]"
+                  >
+                    <div className="flex items-center gap-[12px]">
+                      <div className="flex h-[44px] w-[48px] shrink-0 flex-col items-center justify-center rounded-[8px] bg-[#fff4c5] text-[#1d221e]">
+                        <span className="text-[17px] font-extrabold leading-[21px]">
+                          {ses.dayNumber}
+                        </span>
+                        <span className="text-[9px] font-extrabold leading-[11px]">
+                          {ses.monthShort}
+                        </span>
+                      </div>
+                      <div className="flex flex-col gap-[2px]">
+                        <span className="text-[14px] font-bold leading-[18px] text-[#1d221e]">
+                          {ses.title}
+                        </span>
+                        <span className="text-[11px] font-medium leading-[14px] text-[#62675d]">
+                          {ses.dayTimeLabel}
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex flex-col gap-[2px]">
-                      <span className="text-[14px] font-bold leading-[18px] text-[#1d221e]">
-                        {ses.title}
-                      </span>
-                      <span className="text-[11px] font-medium leading-[14px] text-[#62675d]">
-                        {ses.dayTimeLabel}
-                      </span>
-                    </div>
+                    <span className="text-right text-[11px] font-semibold text-[#62675d]">
+                      {ses.location}
+                    </span>
                   </div>
-                  <span className="text-right text-[11px] font-semibold text-[#62675d]">
-                    {ses.location}
-                  </span>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Papan Peringkat */}
-          <div className="flex flex-col gap-[12px] rounded-[18px] border border-[#e7e6e0] bg-[#ffffff] px-[22px] py-[18px]">
+          <div
+            id="papan-peringkat"
+            className="flex flex-col gap-[12px] rounded-[18px] border border-[#e7e6e0] bg-[#ffffff] px-[22px] py-[18px]"
+          >
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[21px] font-extrabold leading-[29px] text-[#1d221e] sm:text-[23px]">
                 Papan peringkat
@@ -266,37 +280,43 @@ export function PublicHomeView({ actor, data }) {
               </span>
             </div>
 
-            <div className="flex flex-col gap-[12px]">
-              {data.leaderboardPreview.map((row, index) => (
-                <div
-                  key={row.rank}
-                  className={`flex h-[60px] items-center justify-between rounded-[10px] px-[12px] ${
-                    index === 0 ? "bg-[#fff8d9]" : "bg-[#f7f6f3]"
-                  }`}
-                >
-                  <div className="flex items-center gap-[15px]">
-                    <span
-                      className={`text-[18px] font-extrabold ${
-                        index === 0 ? "text-[#825500]" : "text-[#62675d]"
-                      }`}
-                    >
-                      {row.rank}
-                    </span>
-                    <div className="flex flex-col">
-                      <span className="text-[14px] font-bold leading-[18px] text-[#1d221e]">
-                        {row.name}
+            {data.leaderboardPreview.length === 0 ? (
+              <div className="rounded-[10px] bg-[#f7f6f3] px-4 py-6 text-center text-[13px] font-medium text-[#62675d]">
+                Belum ada skor resmi terverifikasi pekan ini.
+              </div>
+            ) : (
+              <div className="flex flex-col gap-[12px]">
+                {data.leaderboardPreview.map((row, index) => (
+                  <div
+                    key={row.rank}
+                    className={`flex h-[60px] items-center justify-between rounded-[10px] px-[12px] ${
+                      index === 0 ? "bg-[#fff8d9]" : "bg-[#f7f6f3]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-[15px]">
+                      <span
+                        className={`text-[18px] font-extrabold ${
+                          index === 0 ? "text-[#825500]" : "text-[#62675d]"
+                        }`}
+                      >
+                        {row.rank}
                       </span>
-                      <span className="text-[11px] font-medium leading-[14px] text-[#62675d]">
-                        {row.discipline}
-                      </span>
+                      <div className="flex flex-col">
+                        <span className="text-[14px] font-bold leading-[18px] text-[#1d221e]">
+                          {row.name}
+                        </span>
+                        <span className="text-[11px] font-medium leading-[14px] text-[#62675d]">
+                          {row.discipline}
+                        </span>
+                      </div>
                     </div>
+                    <span className="text-[16px] font-extrabold text-[#1d221e]">
+                      {row.score} poin
+                    </span>
                   </div>
-                  <span className="text-[16px] font-extrabold text-[#1d221e]">
-                    {row.score} poin
-                  </span>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
@@ -320,69 +340,79 @@ export function PublicHomeView({ actor, data }) {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 gap-[16px] md:grid-cols-3">
-            {data.featuredProducts.map((prod) => (
-              <Link
-                key={prod.id}
-                href={isAuthenticated ? "/dashboard/shop" : "/login?redirectTo=%2Fdashboard%2Fshop"}
-                className="group flex flex-col gap-[10px] rounded-[16px] border border-[#e7e6e0] bg-[#ffffff] p-[10px] transition-colors hover:border-[#ffda42]"
-              >
-                <div className="relative h-[160px] w-full overflow-hidden rounded-[10px] bg-[#f7f6f3] sm:h-[144px]">
-                  <Image
-                    src={prod.imageUrl}
-                    alt={prod.name}
-                    fill
-                    className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                  />
-                </div>
-                <div className="flex flex-col gap-[4px] px-[5px] pb-1">
-                  <span className="text-[10px] font-extrabold text-[#c65119]">
-                    {prod.categoryLabel}
-                  </span>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[16px] font-extrabold text-[#1d221e]">
-                      {prod.name}
-                    </span>
-                    <span className="text-[14px] font-bold text-[#1d221e]">
-                      {formatIDR(prod.priceIdr)}
-                    </span>
+          {data.featuredProducts.length === 0 ? (
+            <div className="rounded-[16px] border border-[#e7e6e0] bg-[#ffffff] px-4 py-8 text-center text-[13px] font-medium text-[#62675d]">
+              Belum ada produk yang dipublikasikan. Admin dapat menambahkan barang di menu Kelola Produk & Stok.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-[16px] md:grid-cols-3">
+              {data.featuredProducts.map((prod) => (
+                <Link
+                  key={prod.id}
+                  href={
+                    isAuthenticated
+                      ? `/dashboard/shop/products/${prod.id}`
+                      : "/login?redirectTo=%2Fdashboard%2Fshop"
+                  }
+                  className="group flex flex-col gap-[10px] rounded-[16px] border border-[#e7e6e0] bg-[#ffffff] p-[10px] transition-colors hover:border-[#ffda42]"
+                >
+                  <div className="relative h-[160px] w-full overflow-hidden rounded-[10px] bg-[#f7f6f3] sm:h-[144px]">
+                    <Image
+                      src={prod.imageUrl}
+                      alt={prod.name}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                      className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                    />
                   </div>
-                </div>
-              </Link>
-            ))}
-          </div>
+                  <div className="flex flex-col gap-[4px] px-[5px] pb-1">
+                    <span className="text-[10px] font-extrabold text-[#c65119]">
+                      {prod.categoryLabel}
+                    </span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[16px] font-extrabold text-[#1d221e]">
+                        {prod.name}
+                      </span>
+                      <span className="text-[14px] font-bold text-[#1d221e]">
+                        {formatIDR(prod.priceIdr)}
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* Informasi Klub, Prestasi & Kontak (Publik Terkelola CMS) */}
-        <section className="grid grid-cols-1 gap-[16px] pb-3 pt-1 md:grid-cols-3">
+        <section id="informasi-klub" className="grid grid-cols-1 gap-[16px] pb-3 pt-1 md:grid-cols-3">
           <div className="rounded-[16px] border border-[#e7e6e0] bg-[#ffffff] p-4">
             <p className="text-[10px] font-extrabold uppercase text-[#b54814]">IDENTITAS KLUB</p>
             <h3 className="mt-1 text-[16px] font-extrabold text-[#1d221e]">
-              {clubProfile?.title || "Tentang PesanTrendManah"}
+              {clubProfile?.title || `Tentang ${CLUB_INFO.name}`}
             </h3>
             <p className="mt-1.5 text-[12px] font-medium leading-[18px] text-[#62675d]">
               {clubProfile?.summary ||
-                "Klub panahan modern berbasis pembinaan karakter dan prestasi."}
+                `Klub panahan ${CLUB_INFO.name} (${CLUB_INFO.cityProvince}) — pembinaan Barebow Standart, Barebow Tradisi, Horsebow, Jemparingan, dan Busur Perpani.`}
             </p>
           </div>
           <div className="rounded-[16px] border border-[#e7e6e0] bg-[#ffffff] p-4">
             <p className="text-[10px] font-extrabold uppercase text-[#b54814]">PRESTASI TERBARU</p>
             <h3 className="mt-1 text-[16px] font-extrabold text-[#1d221e]">
-              {achievement?.title || "Kejuaraan Regional 2026"}
+              {achievement?.title || "Belum ada prestasi tercatat"}
             </h3>
             <p className="mt-1.5 text-[12px] font-medium leading-[18px] text-[#62675d]">
               {achievement?.summary ||
-                "Kontingen klub meraih medali di kategori Recurve dan Compound."}
+                "Catatan prestasi dan kejuaraan klub dapat ditambahkan oleh admin melalui menu Konten Klub."}
             </p>
           </div>
           <div className="rounded-[16px] border border-[#e7e6e0] bg-[#ffffff] p-4">
             <p className="text-[10px] font-extrabold uppercase text-[#b54814]">KONTAK & LAPANGAN</p>
             <h3 className="mt-1 text-[16px] font-extrabold text-[#1d221e]">
-              {contactInfo?.title || "Lapangan Utama Bandung"}
+              {contactInfo?.title || `Sekretariat ${CLUB_INFO.name}`}
             </h3>
             <p className="mt-1.5 text-[12px] font-medium leading-[18px] text-[#62675d]">
-              {contactInfo?.body ||
-                "Jl. Panahan Raya No. 18, Bandung · Selasa–Minggu 07.00–17.30 WIB."}
+              {contactInfo?.body || CLUB_INFO.address}
             </p>
           </div>
         </section>
@@ -396,7 +426,7 @@ export function PublicHomeView({ actor, data }) {
             <span className="text-[17px] font-extrabold text-white">PesanTrendManah</span>
           </div>
           <p className="text-[12px] font-medium text-[#edf0e7]">
-            Bandung, Indonesia · © 2026 PesanTrendManah
+            {CLUB_INFO.cityProvince} · © 2026 {CLUB_INFO.name}
           </p>
         </div>
       </footer>

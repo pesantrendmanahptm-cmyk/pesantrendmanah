@@ -3,10 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Eye, Plus, Search, Trash2 } from "lucide-react";
-import { ARCHERY_DISCIPLINES } from "@/schemas/member";
+import { ARCHERY_DISCIPLINES, DEFAULT_ARCHERY_DISCIPLINE } from "@/lib/config/club";
 import { PERMISSIONS, ROLES } from "@/lib/permissions/constants";
 import { hasPermission } from "@/lib/permissions/matrix";
-import { formatDateID } from "@/lib/utils/formatters";
+import { formatDateID, formatStatusLabelID } from "@/lib/utils/formatters";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -29,7 +29,7 @@ export function MembersManagerClient({ actor, initialMembers, coaches, initialSe
     gender: "male",
     phone: "",
     email: "",
-    primaryDiscipline: "Recurve",
+    primaryDiscipline: DEFAULT_ARCHERY_DISCIPLINE,
     coachId: coaches[0]?.id || "",
     notes: "",
   });
@@ -235,7 +235,7 @@ export function MembersManagerClient({ actor, initialMembers, coaches, initialSe
                       {m.memberCode}
                     </span>
                     <Badge variant={m.membershipStatus === "active" ? "green" : "red"}>
-                      {m.membershipStatus}
+                      {formatStatusLabelID(m.membershipStatus)}
                     </Badge>
                   </div>
                   <h3 className="mt-2 text-[17px] font-extrabold text-[#1d221e]">{m.fullName}</h3>
@@ -254,7 +254,12 @@ export function MembersManagerClient({ actor, initialMembers, coaches, initialSe
                     Detail Atlet
                   </Link>
                   {canDelete && (
-                    <Button size="sm" variant="danger" onClick={() => handleDelete(m)}>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      aria-label={`Hapus profil ${m.fullName}`}
+                      onClick={() => handleDelete(m)}
+                    >
                       <Trash2 className="size-3.5" />
                     </Button>
                   )}

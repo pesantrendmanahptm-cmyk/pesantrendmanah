@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { ARCHERY_DISCIPLINES } from "@/schemas/member";
+import Link from "next/link";
+import { ARCHERY_DISCIPLINES, DEFAULT_ARCHERY_DISCIPLINE } from "@/lib/config/club";
 import { ROLES } from "@/lib/permissions/constants";
-import { formatDateID } from "@/lib/utils/formatters";
+import { formatDateID, formatStatusLabelID } from "@/lib/utils/formatters";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import Link from "next/link";
 
 export function AthleteProfileClient({ actor, detail, coaches }) {
   const [athlete, setAthlete] = useState(detail.athlete);
@@ -22,7 +22,7 @@ export function AthleteProfileClient({ actor, detail, coaches }) {
     address: athlete.address || "",
     gender: athlete.gender || "male",
     dateOfBirth: athlete.dateOfBirth || "",
-    primaryDiscipline: athlete.primaryDiscipline || "Recurve",
+    primaryDiscipline: athlete.primaryDiscipline || DEFAULT_ARCHERY_DISCIPLINE,
     membershipStatus: athlete.membershipStatus || "active",
     coachId: athlete.coachId || "",
     notes: athlete.notes || "",
@@ -32,11 +32,35 @@ export function AthleteProfileClient({ actor, detail, coaches }) {
     e.preventDefault();
     setSaving(true);
     setFeedback({ type: "", text: "" });
+
+    const payload =
+      actor.role === ROLES.MEMBER
+        ? {
+            fullName: form.fullName,
+            phone: form.phone || null,
+            address: form.address || null,
+            gender: form.gender || null,
+            dateOfBirth: form.dateOfBirth || null,
+            primaryDiscipline: form.primaryDiscipline,
+          }
+        : {
+            fullName: form.fullName,
+            phone: form.phone || null,
+            email: form.email || null,
+            address: form.address || null,
+            gender: form.gender || null,
+            dateOfBirth: form.dateOfBirth || null,
+            primaryDiscipline: form.primaryDiscipline,
+            membershipStatus: form.membershipStatus,
+            coachId: form.coachId || null,
+            notes: form.notes || null,
+          };
+
     try {
       const res = await fetch(`/api/members/${athlete.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -96,15 +120,22 @@ export function AthleteProfileClient({ actor, detail, coaches }) {
           className="grid grid-cols-1 gap-3 rounded-[16px] border border-[#e7e6e0] bg-white p-4 sm:grid-cols-2"
         >
           <div>
-            <label className="mb-1 block text-[11px] font-extrabold">Nama Lengkap</label>
+            <label htmlFor="ath-fullName" className="mb-1 block text-[11px] font-extrabold">
+              Nama Lengkap
+            </label>
             <Input
+              id="ath-fullName"
               value={form.fullName}
               onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+              required
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-extrabold">Disiplin Panahan</label>
+            <label htmlFor="ath-discipline" className="mb-1 block text-[11px] font-extrabold">
+              Disiplin Panahan
+            </label>
             <Select
+              id="ath-discipline"
               value={form.primaryDiscipline}
               onChange={(e) => setForm({ ...form, primaryDiscipline: e.target.value })}
             >
@@ -116,23 +147,45 @@ export function AthleteProfileClient({ actor, detail, coaches }) {
             </Select>
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-extrabold">Nomor Telepon</label>
+            <label htmlFor="ath-phone" className="mb-1 block text-[11px] font-extrabold">
+              Nomor Telepon
+            </label>
             <Input
+              id="ath-phone"
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-extrabold">Tanggal Lahir</label>
+            <label htmlFor="ath-dob" className="mb-1 block text-[11px] font-extrabold">
+              Tanggal Lahir
+            </label>
             <Input
+              id="ath-dob"
               type="date"
               value={form.dateOfBirth}
               onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })}
             />
           </div>
-          <div className="sm:col-span-2">
-            <label className="mb-1 block text-[11px] font-extrabold">Alamat</label>
+          <div>
+            <label htmlFor="ath-gender" className="mb-1 block text-[11px] font-extrabold">
+              Jenis Kelamin
+            </label>
+            <Select
+              id="ath-gender"
+              value={form.gender}
+              onChange={(e) => setForm({ ...form, gender: e.target.value })}
+            >
+              <option value="male">Laki-laki</option>
+              <option value="female">Perempuan</option>
+            </Select>
+          </div>
+          <div className={actor.role === ROLES.MEMBER ? "" : ""}>
+            <label htmlFor="ath-address" className="mb-1 block text-[11px] font-extrabold">
+              Alamat
+            </label>
             <Input
+              id="ath-address"
               value={form.address}
               onChange={(e) => setForm({ ...form, address: e.target.value })}
             />
@@ -140,8 +193,11 @@ export function AthleteProfileClient({ actor, detail, coaches }) {
           {actor.role !== ROLES.MEMBER && (
             <>
               <div>
-                <label className="mb-1 block text-[11px] font-extrabold">Pelatih Pendamping</label>
+                <label htmlFor="ath-coach" className="mb-1 block text-[11px] font-extrabold">
+                  Pelatih Pendamping
+                </label>
                 <Select
+                  id="ath-coach"
                   value={form.coachId}
                   onChange={(e) => setForm({ ...form, coachId: e.target.value })}
                 >
@@ -154,19 +210,26 @@ export function AthleteProfileClient({ actor, detail, coaches }) {
                 </Select>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-extrabold">Status Anggota</label>
+                <label htmlFor="ath-status" className="mb-1 block text-[11px] font-extrabold">
+                  Status Anggota
+                </label>
                 <Select
+                  id="ath-status"
                   value={form.membershipStatus}
                   onChange={(e) => setForm({ ...form, membershipStatus: e.target.value })}
                 >
                   <option value="active">Aktif</option>
                   <option value="inactive">Nonaktif</option>
+                  <option value="suspended">Ditangguhkan</option>
                   <option value="alumni">Alumni</option>
                 </Select>
               </div>
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-[11px] font-extrabold">Catatan Pelatih</label>
+                <label htmlFor="ath-notes" className="mb-1 block text-[11px] font-extrabold">
+                  Catatan Pelatih
+                </label>
                 <Textarea
+                  id="ath-notes"
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
                 />
@@ -204,7 +267,9 @@ export function AthleteProfileClient({ actor, detail, coaches }) {
             <div className="flex justify-between">
               <dt className="text-[#62675d]">Status</dt>
               <dd>
-                <Badge variant="green">{athlete.membershipStatus}</Badge>
+                <Badge variant={athlete.membershipStatus === "active" ? "green" : "default"}>
+                  {formatStatusLabelID(athlete.membershipStatus)}
+                </Badge>
               </dd>
             </div>
           </dl>
@@ -219,32 +284,36 @@ export function AthleteProfileClient({ actor, detail, coaches }) {
           <h2 className="text-[16px] font-extrabold text-[#1d221e]">
             Riwayat Scoring & Kompetisi
           </h2>
-          <div className="mt-3 flex flex-col gap-2">
-            {detail.scoringHistory.map((ses) => (
-              <Link
-                key={ses.id}
-                href={`/dashboard/scoring/${ses.id}`}
-                className="flex items-center justify-between rounded-[10px] bg-[#f6f5f2] px-3 py-2.5"
-              >
-                <div>
-                  <p className="text-[13px] font-bold text-[#1d221e]">
-                    {ses.discipline} · {ses.distanceMeters}m
-                  </p>
-                  <p className="text-[11px] text-[#62675d]">
-                    {formatDateID(ses.sessionDate)} · Rata-rata {ses.averageArrow} / panah
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[14px] font-extrabold text-[#1d221e]">
-                    {ses.totalScore} poin
-                  </span>
-                  <Badge variant={ses.status === "verified" ? "green" : "yellow"}>
-                    {ses.status}
-                  </Badge>
-                </div>
-              </Link>
-            ))}
-          </div>
+          {detail.scoringHistory.length === 0 ? (
+            <p className="mt-3 text-[12px] text-[#62675d]">Belum ada riwayat scoring.</p>
+          ) : (
+            <div className="mt-3 flex flex-col gap-2">
+              {detail.scoringHistory.map((ses) => (
+                <Link
+                  key={ses.id}
+                  href={`/dashboard/scoring/${ses.id}`}
+                  className="flex items-center justify-between rounded-[10px] bg-[#f6f5f2] px-3 py-2.5"
+                >
+                  <div>
+                    <p className="text-[13px] font-bold text-[#1d221e]">
+                      {ses.discipline} · {ses.distanceMeters}m
+                    </p>
+                    <p className="text-[11px] text-[#62675d]">
+                      {formatDateID(ses.sessionDate)} · Rata-rata {ses.averageArrow} / panah
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[14px] font-extrabold text-[#1d221e]">
+                      {ses.totalScore} poin
+                    </span>
+                    <Badge variant={ses.status === "verified" ? "green" : "yellow"}>
+                      {formatStatusLabelID(ses.status)}
+                    </Badge>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

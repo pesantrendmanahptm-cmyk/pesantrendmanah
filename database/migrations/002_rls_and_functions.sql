@@ -177,7 +177,7 @@ BEGIN
       NEW.email,
       NEW.phone,
       NEW.avatar_url,
-      'Recurve',
+      'Barebow Standart',
       CASE WHEN NEW.status = 'active' THEN 'active' ELSE 'inactive' END
     )
     ON CONFLICT (profile_id) DO UPDATE
@@ -218,7 +218,7 @@ BEGIN
       profile_id, member_code, full_name, email, phone, avatar_url, membership_status, primary_discipline
     )
     VALUES (
-      NEW.id, v_code, NEW.full_name, NEW.email, NEW.phone, NEW.avatar_url, NEW.status, 'Recurve'
+      NEW.id, v_code, NEW.full_name, NEW.email, NEW.phone, NEW.avatar_url, NEW.status, 'Barebow Standart'
     )
     ON CONFLICT (profile_id) DO UPDATE
     SET full_name = EXCLUDED.full_name,
@@ -267,11 +267,11 @@ BEGIN
 
   clean_discipline := COALESCE(
     NULLIF(TRIM(NEW.raw_user_meta_data ->> 'primary_discipline'), ''),
-    'Recurve'
+    'Barebow Standart'
   );
 
-  IF clean_discipline NOT IN ('Recurve', 'Olympic Recurve', 'Compound', 'Barebow', 'Horsebow', 'Traditional', 'Standard Bow') THEN
-    clean_discipline := 'Recurve';
+  IF clean_discipline NOT IN ('Barebow Standart', 'Barebow Tradisi', 'Horsebow', 'Jemparingan', 'Busur Perpani') THEN
+    clean_discipline := 'Barebow Standart';
   END IF;
 
   INSERT INTO public.profiles (id, email, full_name, phone, primary_role, status)
@@ -448,12 +448,16 @@ BEGIN
     RAISE EXCEPTION 'Autentikasi aktif diperlukan untuk mengelola keranjang.';
   END IF;
 
+  IF p_quantity IS NULL THEN
+    RAISE EXCEPTION 'Jumlah produk tidak valid.';
+  END IF;
+
   SELECT id, name, stock_quantity, is_active
   INTO v_product
   FROM public.products
   WHERE id = p_product_id;
 
-  IF v_product IS NULL OR NOT v_product.is_active THEN
+  IF NOT FOUND OR v_product.id IS NULL OR NOT v_product.is_active THEN
     RAISE EXCEPTION 'Produk tidak ditemukan atau sudah dinonaktifkan.';
   END IF;
 
@@ -463,7 +467,7 @@ BEGIN
     FROM public.product_variants
     WHERE id = p_variant_id AND product_id = p_product_id;
 
-    IF v_variant IS NULL OR NOT v_variant.is_active THEN
+    IF NOT FOUND OR v_variant.id IS NULL OR NOT v_variant.is_active THEN
       RAISE EXCEPTION 'Varian produk tidak tersedia.';
     END IF;
     v_stock := v_variant.stock_quantity;
@@ -477,15 +481,22 @@ BEGIN
 
   SELECT id INTO v_cart_id FROM public.carts WHERE user_id = v_user_id;
 
-  SELECT COALESCE(quantity, 0)
-  INTO v_existing_qty
-  FROM public.cart_items
-  WHERE cart_id = v_cart_id
-    AND product_id = p_product_id
-    AND COALESCE(variant_id, '00000000-0000-0000-0000-000000000000'::UUID)
-      = COALESCE(p_variant_id, '00000000-0000-0000-0000-000000000000'::UUID);
+  SELECT COALESCE(
+    (
+      SELECT quantity
+      FROM public.cart_items
+      WHERE cart_id = v_cart_id
+        AND product_id = p_product_id
+        AND COALESCE(variant_id, '00000000-0000-0000-0000-000000000000'::UUID)
+          = COALESCE(p_variant_id, '00000000-0000-0000-0000-000000000000'::UUID)
+      LIMIT 1
+    ),
+    0
+  )
+  INTO v_existing_qty;
+  v_existing_qty := COALESCE(v_existing_qty, 0);
 
-  IF p_mode = 'set' THEN
+  IF COALESCE(p_mode, 'increment') = 'set' THEN
     v_next_qty := p_quantity;
   ELSE
     v_next_qty := v_existing_qty + p_quantity;

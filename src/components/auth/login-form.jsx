@@ -99,12 +99,16 @@ export function LoginClientForm({ showDemoQuickLogin }) {
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-5 flex flex-col gap-4">
         <div>
-          <label className="mb-1.5 block text-[12px] font-extrabold text-[#1d221e]">
+          <label
+            htmlFor="login-email"
+            className="mb-1.5 block text-[12px] font-extrabold text-[#1d221e]"
+          >
             Alamat Email
           </label>
           <Input
+            id="login-email"
             type="email"
-            placeholder="nama@pesantrendmanah.id"
+            placeholder="email@contoh.com"
             error={errors.email}
             {...register("email")}
           />
@@ -114,10 +118,14 @@ export function LoginClientForm({ showDemoQuickLogin }) {
         </div>
 
         <div>
-          <label className="mb-1.5 block text-[12px] font-extrabold text-[#1d221e]">
+          <label
+            htmlFor="login-password"
+            className="mb-1.5 block text-[12px] font-extrabold text-[#1d221e]"
+          >
             Password
           </label>
           <Input
+            id="login-password"
             type="password"
             placeholder="Masukkan password"
             error={errors.password}

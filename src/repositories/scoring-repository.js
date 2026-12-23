@@ -397,7 +397,8 @@ export async function createScoringSession(actor, payload) {
       athleteRow = data;
     }
 
-    const discipline = payload.discipline || ruleRow?.discipline || athleteRow?.primary_discipline || "Barebow";
+    const discipline =
+      payload.discipline || ruleRow?.discipline || athleteRow?.primary_discipline || "Barebow Standart";
     const distanceMeters = Number(payload.distanceMeters || ruleRow?.distance_meters || 30);
     const targetFace = payload.targetFace || ruleRow?.target_face || "Perpatri_10ring";
     const arrowsPerEnd = Number(payload.arrowsPerEnd || ruleRow?.arrows_per_end || 6);
@@ -497,7 +498,8 @@ export async function createScoringSession(actor, payload) {
     throw new Error("Profil atlet tidak ditemukan.");
   }
 
-  const discipline = payload.discipline || rule?.discipline || athlete?.primaryDiscipline || "Barebow";
+  const discipline =
+    payload.discipline || rule?.discipline || athlete?.primaryDiscipline || "Barebow Standart";
   const distanceMeters = Number(payload.distanceMeters || rule?.distanceMeters || 30);
   const targetFace = payload.targetFace || rule?.targetFace || "Perpatri_10ring";
   const arrowsPerEnd = Number(payload.arrowsPerEnd || rule?.arrowsPerEnd || 6);

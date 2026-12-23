@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireActor } from "@/lib/auth/session";
-import { PERMISSIONS } from "@/lib/permissions/constants";
+import { PERMISSIONS, ROLES } from "@/lib/permissions/constants";
 import { handleApiError } from "@/lib/utils/api-response";
+import { athleteAdminUpdateSchema, athleteSelfUpdateSchema } from "@/schemas/member";
 import {
   deleteAthleteByAdmin,
   getAthleteDetailForActor,
@@ -33,7 +34,18 @@ export async function PATCH(request, context) {
     const actor = await requireActor();
     const { id } = await context.params;
     const body = await request.json();
-    const member = await updateAthleteForActor(actor, id, body);
+
+    const schema =
+      actor.role === ROLES.MEMBER ? athleteSelfUpdateSchema : athleteAdminUpdateSchema;
+    const parsed = schema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Data pembaruan atlet tidak valid." },
+        { status: 400 }
+      );
+    }
+
+    const member = await updateAthleteForActor(actor, id, parsed.data);
     return NextResponse.json({ member });
   } catch (error) {
     return handleApiError(error);

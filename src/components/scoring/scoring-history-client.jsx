@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ARCHERY_DISCIPLINES } from "@/schemas/member";
-import { formatDateID } from "@/lib/utils/formatters";
+import { formatDateID, formatStatusLabelID } from "@/lib/utils/formatters";
 import { Input, Select } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { WeeklyPerformanceChart } from "@/components/charts/weekly-performance-chart";
@@ -183,7 +183,9 @@ export function ScoringHistoryClient({ initialSessions, leaderboard }) {
                 <span className="text-[15px] font-extrabold text-[#1d221e]">
                   {s.totalScore} poin
                 </span>
-                <Badge variant={s.status === "verified" ? "green" : "yellow"}>{s.status}</Badge>
+                <Badge variant={s.status === "verified" ? "green" : "yellow"}>
+                  {formatStatusLabelID(s.status)}
+                </Badge>
               </div>
             </Link>
           ))}

@@ -43,6 +43,12 @@ export const scoringRuleSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
+export const scoringRuleUpdateSchema = scoringRuleSchema
+  .partial()
+  .extend({
+    id: z.string().trim().min(1, "ID aturan scoring wajib diisi.").max(64),
+  });
+
 export const createScoringSessionSchema = z
   .object({
     scoringMode: z.enum(["individual", "group"]).default("individual"),
@@ -50,7 +56,7 @@ export const createScoringSessionSchema = z
     athleteId: z.string().min(1).optional().nullable(),
     scoringRuleId: z.string().min(1).optional().nullable(),
     activityType: z.enum(["training", "latber", "competition", "practice"]).default("practice"),
-    discipline: z.string().trim().min(2, "Kategori busur wajib diisi.").max(60).optional(),
+    discipline: z.enum(ARCHERY_DISCIPLINES).optional(),
     distanceMeters: z.coerce.number().int().min(5, "Jarak minimal 5 meter.").max(120, "Jarak maksimal 120 meter.").optional(),
     arrowsPerEnd: z.coerce.number().int().min(1, "Minimal 1 arrow per rambahan.").max(12, "Maksimal 12 arrow per rambahan.").optional(),
     totalEnds: z.coerce.number().int().min(1, "Minimal 1 rambahan.").max(24, "Maksimal 24 rambahan.").optional(),

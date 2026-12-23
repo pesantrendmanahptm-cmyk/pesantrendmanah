@@ -37,22 +37,22 @@ describe("Zod Domain Validation Schemas", () => {
 
   it("validates training session time order", () => {
     const bad = trainingSessionSchema.safeParse({
-      title: "Latihan Sore Recurve",
-      discipline: "Recurve",
+      title: "Latihan Sore Barebow Standart",
+      discipline: "Barebow Standart",
       sessionDate: "2026-12-20",
       startTime: "16:00",
       endTime: "15:00",
-      location: "Lapangan Utama PTM",
+      location: "Lapangan PesanTrendManah Pasuruan",
     });
     expect(bad.success).toBe(false);
 
     const good = trainingSessionSchema.safeParse({
-      title: "Latihan Sore Recurve",
-      discipline: "Recurve",
+      title: "Latihan Sore Barebow Standart",
+      discipline: "Barebow Standart",
       sessionDate: "2026-12-20",
       startTime: "15:00",
       endTime: "17:00",
-      location: "Lapangan Utama PTM",
+      location: "Lapangan PesanTrendManah Pasuruan",
     });
     expect(good.success).toBe(true);
   });
@@ -62,7 +62,7 @@ describe("Zod Domain Validation Schemas", () => {
       customerName: "Ahmad Fauzi",
       customerPhone: "081234567890",
       customerEmail: "ahmad@example.com",
-      shippingAddress: "Jl. Panahan Raya No. 18, Bandung",
+      shippingAddress: "Jl. Veteran No. 9a, Kota Pasuruan, Jawa Timur 67129",
       paymentMethod: "bank_transfer_manual",
     });
     expect(res.success).toBe(true);

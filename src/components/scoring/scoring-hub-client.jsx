@@ -61,9 +61,9 @@ export function ScoringHubClient({ sessions = [], canManageRules = false }) {
           <Badge variant="yellow" className="mb-2">
             Target Standar: 10 Ring PERPATRI
           </Badge>
-          <h2 className="text-[22px] font-extrabold tracking-tight text-[#1d221e]">
+          <h1 className="text-[22px] font-extrabold tracking-tight text-[#1d221e]">
             Menu Kategori Skoring
-          </h2>
+          </h1>
           <p className="mt-1 text-[13px] font-medium text-[#62675d]">
             Pilih mode skoring panahan yang ingin digunakan atau tinjau riwayat performa Anda.
           </p>

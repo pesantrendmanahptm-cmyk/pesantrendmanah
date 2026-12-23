@@ -3,10 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CalendarDays, MapPin, Plus, Trash2 } from "lucide-react";
-import { ARCHERY_DISCIPLINES } from "@/schemas/member";
+import { ARCHERY_DISCIPLINES, CLUB_INFO, DEFAULT_ARCHERY_DISCIPLINE } from "@/lib/config/club";
 import { PERMISSIONS } from "@/lib/permissions/constants";
 import { hasPermission } from "@/lib/permissions/matrix";
-import { formatDateID } from "@/lib/utils/formatters";
+import { formatDateID, formatStatusLabelID } from "@/lib/utils/formatters";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -18,11 +18,11 @@ export function TrainingManagerClient({ actor, initialSessions, coaches, athlete
   const [form, setForm] = useState({
     title: "",
     sessionType: "regular",
-    discipline: "Recurve",
-    sessionDate: "2026-12-20",
+    discipline: DEFAULT_ARCHERY_DISCIPLINE,
+    sessionDate: "2026-12-23",
     startTime: "08:00",
     endTime: "10:30",
-    location: "Lapangan Utama",
+    location: `Lapangan ${CLUB_INFO.name}`,
     coachId: coaches[0]?.id || "",
     notes: "",
     participantIds: athletes.slice(0, 3).map((a) => a.id),
@@ -208,7 +208,7 @@ export function TrainingManagerClient({ actor, initialSessions, coaches, athlete
                       : "orange"
                   }
                 >
-                  {ses.status}
+                  {formatStatusLabelID(ses.status)}
                 </Badge>
               </div>
               <h2 className="mt-2 text-[18px] font-extrabold text-[#1d221e]">{ses.title}</h2>
@@ -237,6 +237,7 @@ export function TrainingManagerClient({ actor, initialSessions, coaches, athlete
               <div className="flex items-center gap-2">
                 {canManage && (
                   <Select
+                    aria-label={`Ubah status jadwal ${ses.title}`}
                     className="h-8 w-[128px] text-[11px]"
                     value={ses.status}
                     onChange={(e) => handleStatusChange(ses.id, e.target.value)}
@@ -248,7 +249,12 @@ export function TrainingManagerClient({ actor, initialSessions, coaches, athlete
                   </Select>
                 )}
                 {canDelete && (
-                  <Button size="sm" variant="danger" onClick={() => handleDelete(ses)}>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    aria-label={`Hapus jadwal ${ses.title}`}
+                    onClick={() => handleDelete(ses)}
+                  >
                     <Trash2 className="size-3.5" />
                   </Button>
                 )}

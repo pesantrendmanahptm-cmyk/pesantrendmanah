@@ -75,7 +75,7 @@ export async function getPublicHomeData() {
         categoryLabel: p.category_label || "PERLENGKAPAN",
         name: p.name,
         priceIdr: Number(p.price_idr || 0),
-        imageUrl: p.image_url || "/images/figma/product-recurve-start-24.png",
+        imageUrl: p.image_url || "/images/figma/product-barebow-core-25.png",
       }));
 
       const contents = (data.contents || []).map((c) => ({

@@ -6,6 +6,11 @@ import { ROLES } from "@/lib/permissions/constants";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  title: "Akses Ditolak",
+  robots: { index: false, follow: false },
+};
+
 export default async function UnauthorizedPage() {
   const actor = await getCurrentActor();
   const backHref =

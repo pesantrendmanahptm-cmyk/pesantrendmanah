@@ -13,7 +13,10 @@ Anda dapat menjalankan setup dalam **satu langkah** (direkomendasikan untuk Supa
   1. `database/migrations/001_initial_schema.sql` — DDL seluruh 30 tabel, primary key UUID, foreign key, check constraint, index, serta trigger `updated_at`.
   2. `database/migrations/002_rls_and_functions.sql` — Fungsi helper keamanan (`current_user_role()`, `is_super_admin()`, `is_coach()`, `is_active_member_or_staff()`, `coach_owns_athlete()`, `owns_athlete_profile()`), RPC publik aman (`get_public_home_showcase()`), trigger `handle_new_user()`, `sync_profile_to_role_table()`, & `enforce_order_payment_before_paid()`, RPC toko (`upsert_cart_item()`, `create_order_from_cart()`, `verify_order_payment()`, `cancel_order_and_restore_stock()`), policy RLS seluruh tabel, serta bucket & policy Storage (`avatars`, `gallery`, `products`, `payment-proofs`).
   3. `database/migrations/003_role_dedicated_tables.sql` — Upgrade/backfill tabel terpisah per role (`super_admin_profiles`, `coach_profiles`, `athlete_profiles`) serta sinkronisasi trigger otomatis untuk database yang sudah berjalan sebelumnya.
-  4. `database/seeds/001_dev_seed.sql` — Seed idempoten untuk role, katalog permission, mapping role-permission, 5 aturan scoring default (`PTM-REC-30M`, `WA-REC-70M`, `WA-COMP-50M`, `PTM-STD-30M`, `IDN-HORSE-30M`), konten klub & galeri, sesi latihan/Latber/kompetisi contoh, serta kategori & 6 produk katalog awal dalam IDR.
+  4. `database/migrations/004_scoring_revamp_perpatri_and_group.sql` — Dukungan Skoring Individu, Skoring Bersama multi-peserta (`scoring_session_participants`), dan target `Perpatri_10ring`.
+  5. `database/migrations/005_fix_ecommerce_cart_rpc.sql` — Perbaikan bug PL/pgSQL `NULL` pada `upsert_cart_item()` saat menambah item pertama ke keranjang serta penguatan `GRANT` tabel/RPC e-commerce.
+  6. `database/migrations/006_reset_and_pasuruan_disciplines.sql` — Migrasi identitas resmi PesanTrendManah Kota Pasuruan, penyetelan 5 kategori busur resmi (`Barebow Standart`, `Barebow Tradisi`, `Horsebow`, `Jemparingan`, `Busur Perpani`), dan reset data e-commerce, jadwal, serta konten dummy agar siap diisi sendiri.
+  7. `database/seeds/001_dev_seed.sql` — Seed awal idempoten untuk role, permission, 5 aturan scoring resmi, dan identitas klub Kota Pasuruan.
 
 ---
 
@@ -68,5 +71,8 @@ SELECT public.bootstrap_set_user_role('pelatih@pesantrendmanah.id', 'coach');
 1. Jalankan [database/migrations/001_initial_schema.sql](../database/migrations/001_initial_schema.sql).
 2. Jalankan [database/migrations/002_rls_and_functions.sql](../database/migrations/002_rls_and_functions.sql).
 3. Jalankan [database/migrations/003_role_dedicated_tables.sql](../database/migrations/003_role_dedicated_tables.sql).
-4. Untuk environment development/data awal, jalankan [database/seeds/001_dev_seed.sql](../database/seeds/001_dev_seed.sql).
-5. Tetapkan role Super Admin pertama di tabel `profiles` (atau jalankan blok `bootstrap_set_user_role` dari file all-in-one).
+4. Jalankan [database/migrations/004_scoring_revamp_perpatri_and_group.sql](../database/migrations/004_scoring_revamp_perpatri_and_group.sql).
+5. Jalankan [database/migrations/005_fix_ecommerce_cart_rpc.sql](../database/migrations/005_fix_ecommerce_cart_rpc.sql).
+6. Jalankan [database/migrations/006_reset_and_pasuruan_disciplines.sql](../database/migrations/006_reset_and_pasuruan_disciplines.sql).
+7. Untuk environment development/data awal, jalankan [database/seeds/001_dev_seed.sql](../database/seeds/001_dev_seed.sql).
+8. Tetapkan role Super Admin pertama di tabel `profiles` (atau jalankan blok `bootstrap_set_user_role` dari file all-in-one).

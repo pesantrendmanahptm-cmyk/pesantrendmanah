@@ -3,14 +3,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, XCircle } from "lucide-react";
+import { CLUB_INFO } from "@/lib/config/club";
 import { PERMISSIONS } from "@/lib/permissions/constants";
 import { hasPermission } from "@/lib/permissions/matrix";
-import { formatDateTimeID, formatIDR } from "@/lib/utils/formatters";
+import { formatDateTimeID, formatIDR, formatStatusLabelID } from "@/lib/utils/formatters";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 
-export function OrderDetailClient({ actor, initialOrder }) {
+export function OrderDetailClient({ actor, initialOrder, contactSummary = "" }) {
   const [order, setOrder] = useState(initialOrder);
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
@@ -35,7 +36,7 @@ export function OrderDetailClient({ actor, initialOrder }) {
           notes,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setFeedback({ type: "error", text: data.error || "Gagal mengirim konfirmasi." });
         return;
@@ -45,6 +46,8 @@ export function OrderDetailClient({ actor, initialOrder }) {
         type: "success",
         text: "Konfirmasi transfer dikirim. Menunggu verifikasi Super Admin.",
       });
+    } catch {
+      setFeedback({ type: "error", text: "Gagal terhubung ke server pesanan." });
     } finally {
       setBusy(false);
     }
@@ -59,7 +62,7 @@ export function OrderDetailClient({ actor, initialOrder }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "verify_payment", decision }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setFeedback({ type: "error", text: data.error || "Gagal memverifikasi pembayaran." });
         return;
@@ -69,9 +72,11 @@ export function OrderDetailClient({ actor, initialOrder }) {
         type: "success",
         text:
           decision === "verified"
-            ? "Pembayaran diverifikasi. Pesanan kini berstatus Paid."
+            ? "Pembayaran diverifikasi. Pesanan kini berstatus Lunas."
             : "Pembayaran ditolak, status dikembalikan ke Menunggu Pembayaran.",
       });
+    } catch {
+      setFeedback({ type: "error", text: "Gagal terhubung ke server pesanan." });
     } finally {
       setBusy(false);
     }
@@ -86,13 +91,18 @@ export function OrderDetailClient({ actor, initialOrder }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "update_status", orderStatus: nextStatus }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setFeedback({ type: "error", text: data.error || "Gagal mengubah status pesanan." });
         return;
       }
       setOrder(data.order);
-      setFeedback({ type: "success", text: `Status pesanan diubah ke ${nextStatus}.` });
+      setFeedback({
+        type: "success",
+        text: `Status pesanan diubah ke ${formatStatusLabelID(nextStatus)}.`,
+      });
+    } catch {
+      setFeedback({ type: "error", text: "Gagal terhubung ke server pesanan." });
     } finally {
       setBusy(false);
     }
@@ -119,10 +129,10 @@ export function OrderDetailClient({ actor, initialOrder }) {
           </div>
           <div className="flex flex-wrap gap-2">
             <Badge variant={order.paymentStatus === "verified" ? "green" : "yellow"}>
-              Pembayaran: {order.paymentStatus}
+              Pembayaran: {formatStatusLabelID(order.paymentStatus)}
             </Badge>
             <Badge variant={order.orderStatus === "cancelled" ? "red" : "default"}>
-              Pesanan: {order.orderStatus}
+              Pesanan: {formatStatusLabelID(order.orderStatus)}
             </Badge>
           </div>
         </div>
@@ -166,10 +176,13 @@ export function OrderDetailClient({ actor, initialOrder }) {
         </div>
 
         <div className="mt-4 rounded-[12px] bg-[#fff4c5] p-3.5 text-[12px] text-[#6b5111]">
-          <p className="font-extrabold">Instruksi Pembayaran Manual PesanTrendManah:</p>
+          <p className="font-extrabold">Instruksi Pembayaran Manual {CLUB_INFO.name}:</p>
           <p className="mt-1">
-            Transfer ke Rekening Klub BCA 123-456-7890 a.n. Perkumpulan Panahan PesanTrendManah
-            atau bayar tunai di lapangan, lalu kirim konfirmasi referensi transfer di bawah ini.
+            {contactSummary
+              ? `${contactSummary} · `
+              : `Sekretariat: ${CLUB_INFO.address}. `}
+            Lakukan pembayaran tunai di sekretariat/lapangan atau transfer sesuai arahan resmi admin
+            klub, lalu kirim konfirmasi referensi pembayaran di bawah ini.
           </p>
         </div>
       </div>
@@ -231,17 +244,18 @@ export function OrderDetailClient({ actor, initialOrder }) {
 
             {canUpdateStatus && (
               <Select
+                aria-label="Ubah status pesanan"
                 className="w-[220px]"
                 value={order.orderStatus}
                 onChange={(e) => updateStatus(e.target.value)}
               >
-                <option value="pending_payment">pending_payment</option>
-                <option value="awaiting_verification">awaiting_verification</option>
-                <option value="paid">paid</option>
-                <option value="processing">processing</option>
-                <option value="shipped">shipped</option>
-                <option value="completed">completed</option>
-                <option value="cancelled">cancelled</option>
+                <option value="pending_payment">Menunggu Pembayaran</option>
+                <option value="awaiting_verification">Menunggu Verifikasi</option>
+                <option value="paid">Lunas</option>
+                <option value="processing">Diproses</option>
+                <option value="shipped">Dikirim</option>
+                <option value="completed">Selesai</option>
+                <option value="cancelled">Dibatalkan</option>
               </Select>
             )}
           </div>

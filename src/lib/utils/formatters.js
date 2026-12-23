@@ -88,3 +88,62 @@ export function getTodayJakartaISO() {
   const day = parts.find((p) => p.type === "day")?.value;
   return `${year}-${month}-${day}`;
 }
+
+/**
+ * Mengembalikan nama bulan & tahun dalam Bahasa Indonesia huruf besar (mis. "DESEMBER 2026").
+ * @param {string|Date} [value]
+ * @returns {string}
+ */
+export function formatMonthYearID(value = new Date()) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "PERIODE AKTIF";
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: JAKARTA_TIMEZONE,
+    month: "long",
+    year: "numeric",
+  })
+    .format(date)
+    .toUpperCase();
+}
+
+const STATUS_LABELS_ID = Object.freeze({
+  active: "Aktif",
+  inactive: "Nonaktif",
+  suspended: "Ditangguhkan",
+  on_leave: "Cuti",
+  alumni: "Alumni",
+  draft: "Draf",
+  published: "Terbit",
+  archived: "Diarsipkan",
+  scheduled: "Terjadwal",
+  upcoming: "Akan Datang",
+  ongoing: "Berlangsung",
+  completed: "Selesai",
+  cancelled: "Dibatalkan",
+  in_progress: "Berjalan",
+  verified: "Terverifikasi",
+  unpaid: "Belum Dibayar",
+  pending: "Menunggu",
+  pending_payment: "Menunggu Bayar",
+  pending_verification: "Menunggu Verifikasi",
+  awaiting_verification: "Menunggu Verifikasi",
+  paid: "Lunas",
+  processing: "Diproses",
+  shipped: "Dikirim",
+  rejected: "Ditolak",
+  refunded: "Dikembalikan",
+  registered: "Terdaftar",
+  present: "Hadir",
+  absent: "Absen",
+  excused: "Izin",
+});
+
+/**
+ * Menerjemahkan kode status sistem ke label Bahasa Indonesia yang ramah pengguna.
+ * @param {string|null|undefined} status
+ * @returns {string}
+ */
+export function formatStatusLabelID(status) {
+  if (!status) return "-";
+  return STATUS_LABELS_ID[status] || status;
+}

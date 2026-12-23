@@ -118,7 +118,7 @@ BEGIN
       NEW.email,
       NEW.phone,
       NEW.avatar_url,
-      'Recurve',
+      'Barebow Standart',
       CASE WHEN NEW.status = 'active' THEN 'active' ELSE 'inactive' END
     )
     ON CONFLICT (profile_id) DO UPDATE
@@ -159,7 +159,7 @@ BEGIN
       profile_id, member_code, full_name, email, phone, avatar_url, membership_status, primary_discipline
     )
     VALUES (
-      NEW.id, v_code, NEW.full_name, NEW.email, NEW.phone, NEW.avatar_url, NEW.status, 'Recurve'
+      NEW.id, v_code, NEW.full_name, NEW.email, NEW.phone, NEW.avatar_url, NEW.status, 'Barebow Standart'
     )
     ON CONFLICT (profile_id) DO UPDATE
     SET full_name = EXCLUDED.full_name,
@@ -206,11 +206,11 @@ BEGIN
 
   clean_discipline := COALESCE(
     NULLIF(TRIM(NEW.raw_user_meta_data ->> 'primary_discipline'), ''),
-    'Recurve'
+    'Barebow Standart'
   );
 
-  IF clean_discipline NOT IN ('Recurve', 'Olympic Recurve', 'Compound', 'Barebow', 'Horsebow', 'Traditional', 'Standard Bow') THEN
-    clean_discipline := 'Recurve';
+  IF clean_discipline NOT IN ('Barebow Standart', 'Barebow Tradisi', 'Horsebow', 'Jemparingan', 'Busur Perpani') THEN
+    clean_discipline := 'Barebow Standart';
   END IF;
 
   INSERT INTO public.profiles (id, email, full_name, phone, primary_role, status)

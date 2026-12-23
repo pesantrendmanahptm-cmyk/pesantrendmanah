@@ -105,7 +105,7 @@ export async function registerMember({
   fullName,
   email,
   phone = "",
-  primaryDiscipline = "Recurve",
+  primaryDiscipline = "Barebow Standart",
   password,
 }) {
   const cleanEmail = String(email || "").trim().toLowerCase();

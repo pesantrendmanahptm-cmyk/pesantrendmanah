@@ -97,7 +97,7 @@ CREATE TABLE IF NOT EXISTS public.coach_profiles (
   email TEXT,
   phone TEXT,
   avatar_url TEXT,
-  specialization TEXT NOT NULL DEFAULT 'Recurve',
+  specialization TEXT NOT NULL DEFAULT 'Barebow Standart',
   certification_level TEXT,
   experience_years INTEGER NOT NULL DEFAULT 0 CHECK (experience_years >= 0),
   bio TEXT,
@@ -127,8 +127,8 @@ CREATE TABLE IF NOT EXISTS public.athlete_profiles (
   join_date DATE NOT NULL DEFAULT (NOW() AT TIME ZONE 'Asia/Jakarta')::DATE,
   membership_status TEXT NOT NULL DEFAULT 'active'
     CHECK (membership_status IN ('active', 'inactive', 'suspended', 'alumni')),
-  primary_discipline TEXT NOT NULL DEFAULT 'Recurve'
-    CHECK (primary_discipline IN ('Recurve', 'Olympic Recurve', 'Compound', 'Barebow', 'Horsebow', 'Traditional', 'Standard Bow')),
+  primary_discipline TEXT NOT NULL DEFAULT 'Barebow Standart'
+    CHECK (primary_discipline IN ('Barebow Standart', 'Barebow Tradisi', 'Horsebow', 'Jemparingan', 'Busur Perpani')),
   coach_id UUID REFERENCES public.coach_profiles(id) ON DELETE SET NULL,
   notes TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -156,7 +156,7 @@ CREATE TABLE IF NOT EXISTS public.training_sessions (
   description TEXT,
   session_type TEXT NOT NULL DEFAULT 'regular'
     CHECK (session_type IN ('regular', 'latber', 'private', 'assessment')),
-  discipline TEXT NOT NULL DEFAULT 'Recurve',
+  discipline TEXT NOT NULL DEFAULT 'Barebow Standart',
   session_date DATE NOT NULL,
   start_time TIME NOT NULL,
   end_time TIME NOT NULL,
@@ -222,7 +222,7 @@ CREATE TABLE IF NOT EXISTS public.competitions (
   description TEXT,
   level TEXT NOT NULL DEFAULT 'internal'
     CHECK (level IN ('internal', 'regional', 'national', 'open')),
-  discipline TEXT NOT NULL DEFAULT 'Recurve',
+  discipline TEXT NOT NULL DEFAULT 'Barebow Standart',
   start_date DATE NOT NULL,
   end_date DATE NOT NULL,
   registration_deadline DATE,

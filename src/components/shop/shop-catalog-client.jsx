@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -22,6 +22,15 @@ export function ShopCatalogClient({ actor, initialCategories, initialProducts, i
   const [toast, setToast] = useState({ type: "", text: "" });
 
   const canManageProducts = hasPermission(actor.role, PERMISSIONS.SHOP_PRODUCTS_MANAGE);
+
+  useEffect(() => {
+    if (!cartOpen) return undefined;
+    function onKeyDown(e) {
+      if (e.key === "Escape") setCartOpen(false);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [cartOpen]);
 
   const visibleProducts = initialProducts.filter((p) => {
     if (selectedCategory !== "all" && p.categoryId !== selectedCategory) return false;
@@ -45,14 +54,30 @@ export function ShopCatalogClient({ actor, initialCategories, initialProducts, i
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ productId, quantity, mode }),
       });
-      const data = await res.json();
+      let data = {};
+      try {
+        data = await res.json();
+      } catch {
+        data = {};
+      }
       if (!res.ok) {
         setToast({ type: "error", text: data.error || "Gagal memperbarui keranjang." });
+        if (!cartOpen && typeof window !== "undefined") {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
         return;
       }
       setCart(data.cart);
       if (mode === "increment" && quantity > 0) {
         setCartOpen(true);
+      }
+    } catch {
+      setToast({
+        type: "error",
+        text: "Tidak dapat terhubung ke server keranjang. Periksa koneksi Anda.",
+      });
+      if (!cartOpen && typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
       }
     } finally {
       setBusyProductId(null);
@@ -186,7 +211,9 @@ export function ShopCatalogClient({ actor, initialCategories, initialProducts, i
         {/* Grid Produk (Figma 7:808) */}
         {visibleProducts.length === 0 ? (
           <div className="rounded-[16px] border border-[#e7e6e0] bg-white p-8 text-center text-[13px] font-semibold text-[#62675d]">
-            Tidak ada produk yang cocok dengan filter pencarian.
+            {initialProducts.length === 0
+              ? "Belum ada barang yang tersedia di Toko Klub saat ini."
+              : "Tidak ada produk yang cocok dengan filter pencarian."}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-[15px] md:grid-cols-2 xl:grid-cols-3">
@@ -204,6 +231,7 @@ export function ShopCatalogClient({ actor, initialCategories, initialProducts, i
                       src={prod.imageUrl}
                       alt={prod.name}
                       fill
+                      sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
                       className="object-cover transition-transform duration-300 hover:scale-[1.03]"
                     />
                   </Link>
@@ -262,7 +290,12 @@ export function ShopCatalogClient({ actor, initialCategories, initialProducts, i
 
       {/* Overlay Drawer Keranjang Belanja (Figma 7:867 / 7:2516) */}
       {cartOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Keranjang Belanja"
+          className="fixed inset-0 z-50 flex justify-end"
+        >
           <div
             className="fixed inset-0 bg-[#1d221e]/45"
             onClick={() => setCartOpen(false)}
@@ -290,6 +323,19 @@ export function ShopCatalogClient({ actor, initialCategories, initialProducts, i
                 Ambil pesanan di klub saat jadwal latihan.
               </div>
 
+              {toast.text && (
+                <div
+                  role="alert"
+                  className={`rounded-[10px] px-3 py-2 text-[12px] font-bold ${
+                    toast.type === "error"
+                      ? "bg-[#fbe9e8] text-[#a83332]"
+                      : "bg-[#e7f3e9] text-[#226247]"
+                  }`}
+                >
+                  {toast.text}
+                </div>
+              )}
+
               {cart.items.length === 0 ? (
                 <div className="rounded-[11px] bg-[#f6f5f2] p-[15px]">
                   <p className="text-[17px] font-extrabold text-[#1d221e]">
@@ -303,7 +349,7 @@ export function ShopCatalogClient({ actor, initialCategories, initialProducts, i
                 <div className="flex flex-col gap-2.5">
                   {cart.items.map((item) => (
                     <div
-                      key={item.productId}
+                      key={`${item.productId}-${item.variantId || "default"}`}
                       className="flex items-center justify-between gap-2 rounded-[9px] bg-[#f6f5f2] p-[8px]"
                     >
                       <div className="flex min-w-0 items-center gap-[8px]">
@@ -312,6 +358,7 @@ export function ShopCatalogClient({ actor, initialCategories, initialProducts, i
                             src={item.imageUrl}
                             alt={item.productName}
                             fill
+                            sizes="64px"
                             className="object-cover"
                           />
                         </div>

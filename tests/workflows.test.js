@@ -100,7 +100,7 @@ describe("End-to-End Repository & Domain Workflows (Dummy Mode)", () => {
       fullName: "Naufal Hakim",
       email: "naufal@pesantrendmanah.id",
       phone: "081299988877",
-      primaryDiscipline: "Barebow",
+      primaryDiscipline: "Barebow Standart",
       password: "PasswordAman2026",
     });
     expect(reg.ok).toBe(true);
@@ -127,7 +127,7 @@ describe("End-to-End Repository & Domain Workflows (Dummy Mode)", () => {
     const createdMember = await createAthleteForActor(superAdminActor, {
       memberCode: "PTM-2026-099",
       fullName: "Bilal Ramadhan",
-      primaryDiscipline: "Recurve",
+      primaryDiscipline: "Busur Perpani",
       membershipStatus: "active",
       coachId: "coach-1",
     });
@@ -143,11 +143,11 @@ describe("End-to-End Repository & Domain Workflows (Dummy Mode)", () => {
 
     const training = await createTrainingSession(coachActor, {
       title: "Latihan Fokus Jarak 30m",
-      discipline: "Recurve",
+      discipline: "Jemparingan",
       sessionDate: "2026-12-30",
       startTime: "08:00",
       endTime: "10:00",
-      location: "Lapangan Utama",
+      location: "Lapangan PesanTrendManah Pasuruan",
     });
     expect(training.title).toBe("Latihan Fokus Jarak 30m");
 
@@ -214,7 +214,7 @@ describe("End-to-End Repository & Domain Workflows (Dummy Mode)", () => {
       customerName: "Rania Putri",
       customerPhone: "081210003001",
       customerEmail: "rania@pesantrendmanah.id",
-      shippingAddress: "Ambil di Klub PesanTrendManah Bandung",
+      shippingAddress: "Jl. Veteran No. 9a, Kota Pasuruan, Jawa Timur 67129",
       paymentMethod: "bank_transfer_manual",
     });
 

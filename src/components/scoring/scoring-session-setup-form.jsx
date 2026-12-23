@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Plus, Target, Trash2, Users } from "lucide-react";
-import { ARCHERY_DISCIPLINES } from "@/schemas/member";
+import { ARCHERY_DISCIPLINES, DEFAULT_ARCHERY_DISCIPLINE } from "@/lib/config/club";
 import { ROLES } from "@/lib/permissions/constants";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -24,7 +24,7 @@ export function ScoringSessionSetupForm({ mode = "individual", actor, athletes =
   const [distanceMeters, setDistanceMeters] = useState("18");
   const [arrowsPerEnd, setArrowsPerEnd] = useState("6");
   const [totalEnds, setTotalEnds] = useState("6");
-  const [discipline, setDiscipline] = useState("Standard Bow");
+  const [discipline, setDiscipline] = useState(DEFAULT_ARCHERY_DISCIPLINE);
   const [athleteId, setAthleteId] = useState("");
   const [participantNames, setParticipantNames] = useState([
     actor?.fullName || "Peserta 1",
@@ -317,13 +317,18 @@ export function ScoringSessionSetupForm({ mode = "individual", actor, athletes =
               >
                 Kategori Busur
               </label>
-              <Input
+              <Select
                 id="discipline"
                 value={discipline}
                 onChange={(e) => setDiscipline(e.target.value)}
-                placeholder="Misal: Standard Bow, Barebow, Recurve, Horsebow..."
                 required
-              />
+              >
+                {ARCHERY_DISCIPLINES.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </Select>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {ARCHERY_DISCIPLINES.map((item) => (
                   <button

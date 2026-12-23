@@ -6,7 +6,7 @@ import { getCurrentActor } from "@/lib/auth/session";
 import { PERMISSIONS } from "@/lib/permissions/constants";
 import { hasPermission } from "@/lib/permissions/matrix";
 import { getAdminDashboardData } from "@/repositories/dashboard-repository";
-import { formatDateTimeID, formatIDR } from "@/lib/utils/formatters";
+import { formatDateTimeID, formatIDR, formatMonthYearID } from "@/lib/utils/formatters";
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
 import { WeeklyPerformanceChart } from "@/components/charts/weekly-performance-chart";
 import { Badge } from "@/components/ui/badge";
@@ -29,7 +29,7 @@ export default async function AdminDashboardPage() {
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex flex-col gap-[2px]">
             <p className="text-[11px] font-extrabold uppercase tracking-wide text-[#b54814]">
-              RINGKASAN KLUB / DESEMBER 2026
+              RINGKASAN KLUB / {formatMonthYearID()}
             </p>
             <h1 className="text-[30px] font-extrabold leading-[1.2] tracking-[-1px] text-[#1d221e] sm:text-[38px] sm:leading-[48px] sm:tracking-[-1.14px]">
               Dasbor Super Admin

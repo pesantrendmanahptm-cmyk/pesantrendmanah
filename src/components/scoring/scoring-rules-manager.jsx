@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { ARCHERY_DISCIPLINES } from "@/schemas/member";
+import { ARCHERY_DISCIPLINES, DEFAULT_ARCHERY_DISCIPLINE } from "@/lib/config/club";
 import { TARGET_FACE_TYPES } from "@/schemas/scoring";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
@@ -15,11 +15,11 @@ export function ScoringRulesManagerClient({ initialRules }) {
   const [form, setForm] = useState({
     code: "",
     name: "",
-    discipline: "Recurve",
-    targetFace: "WA_122cm_10ring",
-    distanceMeters: 70,
+    discipline: DEFAULT_ARCHERY_DISCIPLINE,
+    targetFace: "Perpatri_10ring",
+    distanceMeters: 30,
     arrowsPerEnd: 6,
-    totalEnds: 6,
+    totalEnds: 5,
     scoreFormat: "x_10_to_1_m",
     xValue: 10,
     allowTargetTap: true,
@@ -101,7 +101,7 @@ export function ScoringRulesManagerClient({ initialRules }) {
           className="grid grid-cols-1 gap-3 rounded-[16px] border border-[#e7e6e0] bg-white p-4 sm:grid-cols-2 lg:grid-cols-4"
         >
           <Input
-            placeholder="Kode (WA-REC-40M)"
+            placeholder="Kode (PTM-BB-30M)"
             required
             value={form.code}
             onChange={(e) => setForm({ ...form, code: e.target.value })}

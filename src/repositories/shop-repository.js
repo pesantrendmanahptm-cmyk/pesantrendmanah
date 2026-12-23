@@ -18,10 +18,15 @@ export async function listShopCatalog(
 
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
-    const [{ data: categoriesData }, { data: productsData }] = await Promise.all([
+    const [
+      { data: categoriesData, error: catError },
+      { data: productsData, error: prodError },
+    ] = await Promise.all([
       supabase.from("product_categories").select("*").order("sort_order", { ascending: true }),
       supabase.from("products").select("*").order("created_at", { ascending: false }),
     ]);
+    if (catError) throw new Error(catError.message);
+    if (prodError) throw new Error(prodError.message);
 
     const categories = (categoriesData || []).map((c) => ({
       id: c.id,
@@ -165,12 +170,30 @@ export async function updateProductByAdmin(actor, productId, payload) {
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
     const patch = {};
+    if (payload.categoryId !== undefined) {
+      patch.category_id = payload.categoryId || null;
+      if (payload.categoryId) {
+        const { data: cat } = await supabase
+          .from("product_categories")
+          .select("name")
+          .eq("id", payload.categoryId)
+          .maybeSingle();
+        if (cat?.name) {
+          patch.category_label = cat.name.toUpperCase();
+        }
+      } else {
+        patch.category_label = "PERLENGKAPAN";
+      }
+    }
     if (payload.name !== undefined) patch.name = payload.name;
     if (payload.sku !== undefined) patch.sku = payload.sku;
     if (payload.subtitle !== undefined) patch.subtitle = payload.subtitle;
     if (payload.description !== undefined) patch.description = payload.description;
     if (payload.priceIdr !== undefined) patch.price_idr = Number(payload.priceIdr);
     if (payload.stockQuantity !== undefined) patch.stock_quantity = Number(payload.stockQuantity);
+    if (payload.imageUrl !== undefined) {
+      patch.image_url = payload.imageUrl || "/images/figma/product-quiver-field-pro.png";
+    }
     if (payload.isFeatured !== undefined) patch.is_featured = Boolean(payload.isFeatured);
     if (payload.isActive !== undefined) patch.is_active = Boolean(payload.isActive);
 
@@ -204,6 +227,10 @@ export async function updateProductByAdmin(actor, productId, payload) {
     priceIdr: payload.priceIdr !== undefined ? Number(payload.priceIdr) : product.priceIdr,
     stockQuantity:
       payload.stockQuantity !== undefined ? Number(payload.stockQuantity) : product.stockQuantity,
+    imageUrl:
+      payload.imageUrl !== undefined
+        ? payload.imageUrl || "/images/figma/product-quiver-field-pro.png"
+        : product.imageUrl,
     isFeatured: payload.isFeatured !== undefined ? Boolean(payload.isFeatured) : product.isFeatured,
     isActive: payload.isActive !== undefined ? Boolean(payload.isActive) : product.isActive,
   });
@@ -216,18 +243,20 @@ export async function getCartForUser(actor) {
 
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
-    const { data: cartRow } = await supabase
+    const { data: cartRow, error: cartErr } = await supabase
       .from("carts")
       .select("id")
       .eq("user_id", actor.userId)
       .maybeSingle();
+    if (cartErr) throw new Error(cartErr.message);
 
     if (!cartRow) return calculateCartSummary([]);
 
     const { data: itemRows, error } = await supabase
       .from("cart_items")
       .select("*, product:products(*), variant:product_variants(*)")
-      .eq("cart_id", cartRow.id);
+      .eq("cart_id", cartRow.id)
+      .order("created_at", { ascending: true });
     if (error) throw new Error(error.message);
 
     const enriched = (itemRows || [])
@@ -480,8 +509,11 @@ export async function submitManualPaymentConfirmation(actor, orderId, { transfer
     const existing = await getOrderByIdForActor(actor, orderId);
     if (!existing) throw new Error("Pesanan tidak ditemukan.");
     if (existing.forbidden) throw new Error("Anda tidak berwenang mengakses pesanan ini.");
+    if (!["unpaid", "rejected"].includes(existing.paymentStatus)) {
+      throw new Error("Konfirmasi pembayaran untuk pesanan ini sudah tercatat atau terverifikasi.");
+    }
 
-    const { error } = await supabase
+    const { data: updatedRows, error } = await supabase
       .from("orders")
       .update({
         payment_status: "pending_verification",
@@ -489,10 +521,14 @@ export async function submitManualPaymentConfirmation(actor, orderId, { transfer
         payment_reference: transferReference || "Konfirmasi manual anggota",
         payment_notes: notes || "",
       })
-      .eq("id", orderId);
+      .eq("id", orderId)
+      .select("id");
     if (error) throw new Error(error.message);
+    if (!updatedRows || updatedRows.length === 0) {
+      throw new Error("Tidak dapat memperbarui status pembayaran pesanan ini.");
+    }
 
-    await supabase
+    const { error: paymentError } = await supabase
       .from("payments")
       .update({
         transfer_reference: transferReference || "Konfirmasi manual anggota",
@@ -500,6 +536,7 @@ export async function submitManualPaymentConfirmation(actor, orderId, { transfer
         status: "pending_verification",
       })
       .eq("order_id", orderId);
+    if (paymentError) throw new Error(paymentError.message);
 
     return getOrderByIdForActor(actor, orderId);
   }
@@ -510,6 +547,9 @@ export async function submitManualPaymentConfirmation(actor, orderId, { transfer
 
   if (!canAccessOrder({ actor, order: { user_id: order.userId }, mode: "read" })) {
     throw new Error("Anda tidak berwenang mengakses pesanan ini.");
+  }
+  if (!["unpaid", "rejected"].includes(order.paymentStatus)) {
+    throw new Error("Konfirmasi pembayaran untuk pesanan ini sudah tercatat atau terverifikasi.");
   }
 
   order.paymentStatus = "pending_verification";
@@ -597,4 +637,66 @@ export async function updateOrderStatusByAdmin(actor, orderId, nextOrderStatus) 
 
   order.orderStatus = nextOrderStatus;
   return order;
+}
+
+export async function createProductCategoryByAdmin(actor, { name, description = "" }) {
+  assertPermission(actor, PERMISSIONS.SHOP_CATEGORIES_MANAGE);
+
+  const cleanName = String(name || "").trim();
+  const baseSlug = cleanName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  const slug = `${baseSlug || "kategori"}-${crypto.randomUUID().slice(0, 4)}`;
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase
+      .from("product_categories")
+      .insert({
+        name: cleanName,
+        slug,
+        description: description?.trim() || null,
+        is_active: true,
+      })
+      .select("*")
+      .single();
+    if (error) throw new Error(error.message);
+    return {
+      id: data.id,
+      name: data.name,
+      slug: data.slug,
+      description: data.description,
+    };
+  }
+
+  const store = getDummyStore();
+  const created = {
+    id: `cat-${crypto.randomUUID().slice(0, 8)}`,
+    name: cleanName,
+    slug,
+    description: description?.trim() || "",
+  };
+  store.productCategories.push(created);
+  return created;
+}
+
+export async function deleteProductCategoryByAdmin(actor, categoryId) {
+  assertPermission(actor, PERMISSIONS.SHOP_CATEGORIES_MANAGE);
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    const { error } = await supabase
+      .from("product_categories")
+      .delete()
+      .eq("id", categoryId);
+    if (error) throw new Error(error.message);
+    return { id: categoryId };
+  }
+
+  const store = getDummyStore();
+  const idx = store.productCategories.findIndex((c) => c.id === categoryId);
+  if (idx === -1) throw new Error("Kategori tidak ditemukan.");
+  store.productCategories.splice(idx, 1);
+  return { id: categoryId };
 }

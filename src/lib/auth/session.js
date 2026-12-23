@@ -43,7 +43,7 @@ export async function getCurrentActor() {
 
     const { data: profile } = await supabase
       .from("profiles")
-      .select("id, email, full_name, avatar_url, primary_role, status")
+      .select("id, email, full_name, phone, avatar_url, primary_role, status")
       .eq("id", user.id)
       .maybeSingle();
 
@@ -76,6 +76,7 @@ export async function getCurrentActor() {
       userId: profile.id,
       email: profile.email,
       fullName: profile.full_name,
+      phone: profile.phone ?? null,
       avatarUrl: profile.avatar_url ?? null,
       role: profile.primary_role,
       status: profile.status,
@@ -107,6 +108,7 @@ export async function getCurrentActor() {
       userId: user.id,
       email: user.email,
       fullName: user.fullName,
+      phone: user.phone ?? null,
       avatarUrl: user.avatarUrl ?? null,
       role: user.primaryRole,
       status: user.status,

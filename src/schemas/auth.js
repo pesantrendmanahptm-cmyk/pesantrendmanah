@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ARCHERY_DISCIPLINES, DEFAULT_ARCHERY_DISCIPLINE } from "@/lib/config/club";
 
 export const loginSchema = z.object({
   email: z.string().trim().email("Format email tidak valid."),
@@ -21,8 +22,8 @@ export const registerSchema = z
       .optional()
       .or(z.literal("")),
     primaryDiscipline: z
-      .enum(["Recurve", "Compound", "Barebow", "Horsebow", "Traditional", "Standard Bow"])
-      .default("Recurve"),
+      .enum(ARCHERY_DISCIPLINES)
+      .default(DEFAULT_ARCHERY_DISCIPLINE),
     password: z
       .string()
       .min(8, "Password minimal 8 karakter.")

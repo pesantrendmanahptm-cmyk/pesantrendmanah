@@ -24,12 +24,20 @@ export function ProductDetailClient({ product }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ productId: product.id, quantity: qty, mode: "increment" }),
       });
-      const data = await res.json();
+      let data = {};
+      try {
+        data = await res.json();
+      } catch {
+        data = {};
+      }
       if (!res.ok) {
         setError(data.error || "Gagal menambahkan ke keranjang.");
         return;
       }
       router.push("/dashboard/shop?cart=1");
+      router.refresh();
+    } catch {
+      setError("Tidak dapat terhubung ke server keranjang.");
     } finally {
       setBusy(false);
     }
@@ -47,7 +55,13 @@ export function ProductDetailClient({ product }) {
 
       <div className="grid grid-cols-1 gap-6 rounded-[18px] border border-[#e7e6e0] bg-white p-5 lg:grid-cols-12">
         <div className="relative min-h-[280px] overflow-hidden rounded-[14px] bg-[#f7f6f3] lg:col-span-6">
-          <Image src={product.imageUrl} alt={product.name} fill className="object-cover" />
+          <Image
+            src={product.imageUrl}
+            alt={product.name}
+            fill
+            sizes="(max-width: 1024px) 100vw, 50vw"
+            className="object-cover"
+          />
         </div>
 
         <div className="flex flex-col justify-between gap-4 lg:col-span-6">
@@ -82,6 +96,7 @@ export function ProductDetailClient({ product }) {
             <div className="flex items-center gap-2 rounded-[10px] border border-[#e7e6e0] bg-[#f6f5f2] px-2 py-1">
               <button
                 type="button"
+                aria-label="Kurangi jumlah"
                 onClick={() => setQty((q) => Math.max(1, q - 1))}
                 className="flex size-8 cursor-pointer items-center justify-center rounded-[7px] bg-white font-extrabold"
               >
@@ -90,6 +105,7 @@ export function ProductDetailClient({ product }) {
               <span className="min-w-[24px] text-center text-[13px] font-extrabold">{qty}</span>
               <button
                 type="button"
+                aria-label="Tambah jumlah"
                 onClick={() => setQty((q) => Math.min(product.stockQuantity, q + 1))}
                 className="flex size-8 cursor-pointer items-center justify-center rounded-[7px] bg-white font-extrabold"
               >

@@ -110,7 +110,7 @@ describe("Validasi Skema Skoring Individu & Bersama", () => {
       distanceMeters: 18,
       arrowsPerEnd: 3,
       totalEnds: 2,
-      discipline: "Standard Bow",
+      discipline: "Barebow Standart",
       targetFace: "Perpatri_10ring",
     });
     expect(validIndiv.success).toBe(true);
@@ -121,7 +121,7 @@ describe("Validasi Skema Skoring Individu & Bersama", () => {
       distanceMeters: 20,
       arrowsPerEnd: 3,
       totalEnds: 2,
-      discipline: "Barebow",
+      discipline: "Barebow Tradisi",
       participantNames: ["Rania Putri"],
     });
     expect(invalidGroup.success).toBe(false);
@@ -146,7 +146,7 @@ describe("Alur Scoring Individu & Skoring Bersama di Repository", () => {
       distanceMeters: 30,
       arrowsPerEnd: 3,
       totalEnds: 2,
-      discipline: "Recurve",
+      discipline: "Busur Perpani",
       targetFace: "Perpatri_10ring",
     });
 
@@ -206,7 +206,7 @@ describe("Alur Scoring Individu & Skoring Bersama di Repository", () => {
       distanceMeters: 20,
       arrowsPerEnd: 3,
       totalEnds: 2,
-      discipline: "Barebow",
+      discipline: "Barebow Standart",
       targetFace: "Perpatri_10ring",
       participantNames: ["Rania Putri", "Budi Santoso"],
     });

@@ -6,7 +6,7 @@ import { getCurrentActor } from "@/lib/auth/session";
 import { PERMISSIONS } from "@/lib/permissions/constants";
 import { hasPermission } from "@/lib/permissions/matrix";
 import { getCoachDashboardData } from "@/repositories/dashboard-repository";
-import { formatDateID } from "@/lib/utils/formatters";
+import { formatDateID, formatStatusLabelID } from "@/lib/utils/formatters";
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
 import { Badge } from "@/components/ui/badge";
 
@@ -125,7 +125,7 @@ export default async function CoachDashboardPage() {
                       {ath.memberCode} · {ath.primaryDiscipline}
                     </p>
                   </div>
-                  <Badge variant="green">{ath.membershipStatus}</Badge>
+                  <Badge variant="green">{formatStatusLabelID(ath.membershipStatus)}</Badge>
                 </Link>
               ))}
             </div>
@@ -161,7 +161,7 @@ export default async function CoachDashboardPage() {
                       {ses.totalScore} poin
                     </span>
                     <Badge variant={ses.status === "verified" ? "green" : "yellow"}>
-                      {ses.status}
+                      {formatStatusLabelID(ses.status)}
                     </Badge>
                   </div>
                 </Link>

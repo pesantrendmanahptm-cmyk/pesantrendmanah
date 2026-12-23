@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { checkoutSchema } from "@/schemas/shop";
+import { CLUB_INFO } from "@/lib/config/club";
 import { formatIDR } from "@/lib/utils/formatters";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/input";
@@ -23,9 +24,9 @@ export function CheckoutClient({ actor, cart }) {
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
       customerName: actor.fullName || "",
-      customerPhone: "",
+      customerPhone: actor.phone || "",
       customerEmail: actor.email || "",
-      shippingAddress: "Ambil di Klub — Lapangan Utama PesanTrendManah Bandung",
+      shippingAddress: CLUB_INFO.pickupAddress,
       shippingNotes: "",
       paymentMethod: "bank_transfer_manual",
     },
@@ -104,8 +105,14 @@ export function CheckoutClient({ actor, cart }) {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[12px] font-extrabold">Nama Penerima</label>
-              <Input error={errors.customerName} {...register("customerName")} />
+              <label htmlFor="checkout-name" className="mb-1 block text-[12px] font-extrabold">
+                Nama Penerima
+              </label>
+              <Input
+                id="checkout-name"
+                error={errors.customerName}
+                {...register("customerName")}
+              />
               {errors.customerName && (
                 <p className="mt-1 text-[11px] font-bold text-[#a83332]">
                   {errors.customerName.message}
@@ -113,8 +120,11 @@ export function CheckoutClient({ actor, cart }) {
               )}
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-extrabold">No. WhatsApp</label>
+              <label htmlFor="checkout-phone" className="mb-1 block text-[12px] font-extrabold">
+                No. WhatsApp
+              </label>
               <Input
+                id="checkout-phone"
                 placeholder="0812xxxxxxxx"
                 error={errors.customerPhone}
                 {...register("customerPhone")}
@@ -128,8 +138,15 @@ export function CheckoutClient({ actor, cart }) {
           </div>
 
           <div>
-            <label className="mb-1 block text-[12px] font-extrabold">Email Konfirmasi</label>
-            <Input type="email" error={errors.customerEmail} {...register("customerEmail")} />
+            <label htmlFor="checkout-email" className="mb-1 block text-[12px] font-extrabold">
+              Email Konfirmasi
+            </label>
+            <Input
+              id="checkout-email"
+              type="email"
+              error={errors.customerEmail}
+              {...register("customerEmail")}
+            />
             {errors.customerEmail && (
               <p className="mt-1 text-[11px] font-bold text-[#a83332]">
                 {errors.customerEmail.message}
@@ -138,10 +155,14 @@ export function CheckoutClient({ actor, cart }) {
           </div>
 
           <div>
-            <label className="mb-1 block text-[12px] font-extrabold">
+            <label htmlFor="checkout-address" className="mb-1 block text-[12px] font-extrabold">
               Alamat / Pengambilan di Klub
             </label>
-            <Textarea error={errors.shippingAddress} {...register("shippingAddress")} />
+            <Textarea
+              id="checkout-address"
+              error={errors.shippingAddress}
+              {...register("shippingAddress")}
+            />
             {errors.shippingAddress && (
               <p className="mt-1 text-[11px] font-bold text-[#a83332]">
                 {errors.shippingAddress.message}
@@ -150,8 +171,10 @@ export function CheckoutClient({ actor, cart }) {
           </div>
 
           <div>
-            <label className="mb-1 block text-[12px] font-extrabold">Metode Pembayaran</label>
-            <Select {...register("paymentMethod")}>
+            <label htmlFor="checkout-method" className="mb-1 block text-[12px] font-extrabold">
+              Metode Pembayaran
+            </label>
+            <Select id="checkout-method" {...register("paymentMethod")}>
               <option value="bank_transfer_manual">
                 Transfer Bank Manual (Verifikasi Admin Klub)
               </option>
@@ -160,8 +183,11 @@ export function CheckoutClient({ actor, cart }) {
           </div>
 
           <div>
-            <label className="mb-1 block text-[12px] font-extrabold">Catatan (Opsional)</label>
+            <label htmlFor="checkout-notes" className="mb-1 block text-[12px] font-extrabold">
+              Catatan (Opsional)
+            </label>
             <Input
+              id="checkout-notes"
               placeholder="Contoh: Ambil saat latihan Sabtu pagi"
               {...register("shippingNotes")}
             />

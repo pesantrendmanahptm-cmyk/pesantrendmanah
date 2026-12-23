@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getCurrentActor } from "@/lib/auth/session";
 import { ROLES } from "@/lib/permissions/constants";
 import { listOrdersForActor } from "@/repositories/shop-repository";
-import { formatDateTimeID, formatIDR } from "@/lib/utils/formatters";
+import { formatDateTimeID, formatIDR, formatStatusLabelID } from "@/lib/utils/formatters";
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
 import { Badge } from "@/components/ui/badge";
 
@@ -56,10 +56,10 @@ export default async function OrdersListPage() {
                       {ord.orderNumber}
                     </span>
                     <Badge variant={ord.paymentStatus === "verified" ? "green" : "yellow"}>
-                      Bayar: {ord.paymentStatus}
+                      Bayar: {formatStatusLabelID(ord.paymentStatus)}
                     </Badge>
                     <Badge variant={ord.orderStatus === "cancelled" ? "red" : "default"}>
-                      Status: {ord.orderStatus}
+                      Status: {formatStatusLabelID(ord.orderStatus)}
                     </Badge>
                   </div>
                   <p className="mt-1 text-[12px] font-medium text-[#62675d]">

@@ -15,14 +15,16 @@ export default async function ShopPage({ searchParams }) {
   const resolvedSearchParams = await searchParams;
   const catalog = await listShopCatalog(actor);
   const cart = await getCartForUser(actor);
+  const openCartInitially = resolvedSearchParams?.cart === "1";
 
   return (
     <ShopCatalogClient
+      key={`${openCartInitially ? "open" : "closed"}-${cart.totalQuantity}-${cart.subtotalIdr}`}
       actor={actor}
       initialCategories={catalog.categories}
       initialProducts={catalog.products}
       initialCart={cart}
-      openCartInitially={resolvedSearchParams?.cart === "1"}
+      openCartInitially={openCartInitially}
     />
   );
 }

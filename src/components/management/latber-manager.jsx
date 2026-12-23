@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
+import { ARCHERY_DISCIPLINES, CLUB_INFO } from "@/lib/config/club";
 import { PERMISSIONS } from "@/lib/permissions/constants";
 import { hasPermission } from "@/lib/permissions/matrix";
 import { formatDateID } from "@/lib/utils/formatters";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, Select } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 
 export function LatberManagerClient({ actor, initialEvents }) {
@@ -18,8 +19,8 @@ export function LatberManagerClient({ actor, initialEvents }) {
     eventDate: "2026-12-26",
     startTime: "08:00",
     endTime: "11:00",
-    location: "Lapangan Utama",
-    discipline: "All",
+    location: `Lapangan ${CLUB_INFO.name}, ${CLUB_INFO.cityShort}`,
+    discipline: "Semua Kategori",
     distanceMeters: 30,
   });
 
@@ -113,6 +114,18 @@ export function LatberManagerClient({ actor, initialEvents }) {
             value={form.location}
             onChange={(e) => setForm({ ...form, location: e.target.value })}
           />
+          <Select
+            aria-label="Kategori busur Latber"
+            value={form.discipline}
+            onChange={(e) => setForm({ ...form, discipline: e.target.value })}
+          >
+            <option value="Semua Kategori">Semua Kategori</option>
+            {ARCHERY_DISCIPLINES.map((disc) => (
+              <option key={disc} value={disc}>
+                {disc}
+              </option>
+            ))}
+          </Select>
           <Input
             type="number"
             placeholder="Jarak (m)"

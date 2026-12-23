@@ -87,7 +87,7 @@ function syncDummyRoleTables(store, user) {
         fullName: user.fullName,
         email: user.email,
         phone: user.phone || null,
-        specialization: "Recurve",
+        specialization: "Barebow Standart",
         certificationLevel: "Pelatih Klub",
         experienceYears: 1,
         bio: "",
@@ -134,7 +134,7 @@ function syncDummyRoleTables(store, user) {
         address: null,
         joinDate: new Date().toISOString().slice(0, 10),
         membershipStatus: user.status,
-        primaryDiscipline: "Recurve",
+        primaryDiscipline: "Barebow Standart",
         coachId: "coach-1",
         notes: "",
       };
@@ -631,7 +631,7 @@ export async function createAthleteForActor(actor, payload) {
         address: payload.address || null,
         join_date: payload.joinDate || new Date().toISOString().slice(0, 10),
         membership_status: payload.membershipStatus || "active",
-        primary_discipline: payload.primaryDiscipline || "Recurve",
+        primary_discipline: payload.primaryDiscipline || "Barebow Standart",
         coach_id: resolvedCoachId,
         notes: payload.notes || "",
       })
@@ -670,7 +670,7 @@ export async function createAthleteForActor(actor, payload) {
     address: payload.address || null,
     joinDate: payload.joinDate || new Date().toISOString().slice(0, 10),
     membershipStatus: payload.membershipStatus || "active",
-    primaryDiscipline: payload.primaryDiscipline || "Recurve",
+    primaryDiscipline: payload.primaryDiscipline || "Barebow Standart",
     coachId:
       actor.role === ROLES.COACH
         ? actor.coachId || payload.coachId || "coach-1"
@@ -729,23 +729,25 @@ export async function updateAthleteForActor(actor, athleteId, payload) {
       actor.role === ROLES.MEMBER
         ? {
             full_name: payload.fullName ?? ath.full_name,
-            phone: payload.phone !== undefined ? payload.phone : ath.phone,
-            address: payload.address !== undefined ? payload.address : ath.address,
-            date_of_birth: payload.dateOfBirth !== undefined ? payload.dateOfBirth : ath.date_of_birth,
-            gender: payload.gender !== undefined ? payload.gender : ath.gender,
+            phone: payload.phone !== undefined ? payload.phone || null : ath.phone,
+            address: payload.address !== undefined ? payload.address || null : ath.address,
+            date_of_birth:
+              payload.dateOfBirth !== undefined ? payload.dateOfBirth || null : ath.date_of_birth,
+            gender: payload.gender !== undefined ? payload.gender || null : ath.gender,
             primary_discipline: payload.primaryDiscipline ?? ath.primary_discipline,
           }
         : {
             full_name: payload.fullName ?? ath.full_name,
-            gender: payload.gender !== undefined ? payload.gender : ath.gender,
-            date_of_birth: payload.dateOfBirth !== undefined ? payload.dateOfBirth : ath.date_of_birth,
-            phone: payload.phone !== undefined ? payload.phone : ath.phone,
-            email: payload.email !== undefined ? payload.email : ath.email,
-            address: payload.address !== undefined ? payload.address : ath.address,
+            gender: payload.gender !== undefined ? payload.gender || null : ath.gender,
+            date_of_birth:
+              payload.dateOfBirth !== undefined ? payload.dateOfBirth || null : ath.date_of_birth,
+            phone: payload.phone !== undefined ? payload.phone || null : ath.phone,
+            email: payload.email !== undefined ? payload.email || null : ath.email,
+            address: payload.address !== undefined ? payload.address || null : ath.address,
             membership_status: payload.membershipStatus ?? ath.membership_status,
             primary_discipline: payload.primaryDiscipline ?? ath.primary_discipline,
             coach_id: payload.coachId !== undefined ? payload.coachId || null : ath.coach_id,
-            notes: payload.notes !== undefined ? payload.notes : ath.notes,
+            notes: payload.notes !== undefined ? payload.notes || null : ath.notes,
           };
 
     const { data: updated, error } = await supabase
@@ -823,6 +825,9 @@ export async function deleteAthleteByAdmin(actor, athleteId) {
 export async function listCoachesForActor(actor) {
   if (actor.role !== ROLES.SUPER_ADMIN) {
     assertPermission(actor, PERMISSIONS.COACHES_READ_OWN);
+    if (!actor.coachId) {
+      return [];
+    }
   }
 
   if (isSupabaseConfigured()) {
@@ -831,7 +836,7 @@ export async function listCoachesForActor(actor) {
       .from("coach_profiles")
       .select("*, profile:profiles(full_name, email, phone)")
       .order("created_at", { ascending: false });
-    if (actor.role !== ROLES.SUPER_ADMIN && actor.coachId) {
+    if (actor.role !== ROLES.SUPER_ADMIN) {
       query = query.eq("id", actor.coachId);
     }
     const { data: coachesData, error } = await query;
@@ -921,7 +926,7 @@ export async function createCoachByAdmin(actor, payload) {
           full_name: payload.fullName.trim(),
           email: payload.email.trim().toLowerCase(),
           phone: payload.phone || null,
-          specialization: payload.specialization || "Recurve",
+          specialization: payload.specialization || "Barebow Standart",
           certification_level: payload.certificationLevel || "Pelatih Klub",
           experience_years: Number(payload.experienceYears || 0),
           bio: payload.bio || "",
@@ -959,7 +964,7 @@ export async function createCoachByAdmin(actor, payload) {
     fullName: payload.fullName.trim(),
     email: payload.email.trim().toLowerCase(),
     phone: payload.phone || null,
-    specialization: payload.specialization || "Recurve",
+    specialization: payload.specialization || "Barebow Standart",
     certificationLevel: payload.certificationLevel || "Pelatih Klub",
     experienceYears: Number(payload.experienceYears || 0),
     bio: payload.bio || "",

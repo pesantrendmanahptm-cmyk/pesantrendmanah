@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Plus, Trophy } from "lucide-react";
-import { ARCHERY_DISCIPLINES } from "@/schemas/member";
+import { ARCHERY_DISCIPLINES, CLUB_INFO, DEFAULT_ARCHERY_DISCIPLINE } from "@/lib/config/club";
 import { PERMISSIONS } from "@/lib/permissions/constants";
 import { hasPermission } from "@/lib/permissions/matrix";
 import { formatDateID } from "@/lib/utils/formatters";
@@ -19,10 +19,10 @@ export function CompetitionsManagerClient({ actor, initialCompetitions }) {
     title: "",
     slug: "",
     level: "internal",
-    discipline: "Recurve",
+    discipline: DEFAULT_ARCHERY_DISCIPLINE,
     startDate: "2026-12-28",
     endDate: "2026-12-29",
-    location: "Lapangan Utama PesanTrendManah",
+    location: `Lapangan ${CLUB_INFO.name}, Kota Pasuruan`,
   });
 
   const canManage = hasPermission(actor.role, PERMISSIONS.COMPETITIONS_MANAGE);

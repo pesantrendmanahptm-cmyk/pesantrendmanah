@@ -105,7 +105,7 @@ JOIN public.permissions p ON (
 )
 ON CONFLICT DO NOTHING;
 
--- 4. DEFAULT ARCHERY SCORING RULES (SESUAI ENGINE & FIGMA)
+-- 4. DEFAULT ARCHERY SCORING RULES (5 KATEGORI BUSUR RESMI · TARGET PERPATRI)
 INSERT INTO public.scoring_rules (
   code, name, discipline, target_face, distance_meters,
   arrows_per_end, total_ends, score_format, x_value,
@@ -113,69 +113,9 @@ INSERT INTO public.scoring_rules (
 )
 VALUES
   (
-    'PTM-REC-30M',
-    'Olympic Recurve · 30m (5 Rambahan x 3 Panah)',
-    'Recurve',
-    'WA_80cm_10ring',
-    30,
-    3,
-    5,
-    'x_10_to_1_m',
-    10,
-    TRUE,
-    '["X","10","9","8","7","6","5","4","3","2","1","M"]'::JSONB,
-    'Format sesi latihan cepat & simulasi Figma (5 rambahan x 3 panah, maksimum 150 poin).',
-    TRUE
-  ),
-  (
-    'WA-REC-70M',
-    'Recurve Outdoor 70m (WA 122cm)',
-    'Recurve',
-    'WA_122cm_10ring',
-    70,
-    6,
-    6,
-    'x_10_to_1_m',
-    10,
-    TRUE,
-    '["X","10","9","8","7","6","5","4","3","2","1","M"]'::JSONB,
-    'Standar kualifikasi World Archery Outdoor 70m (6 rambahan x 6 panah).',
-    TRUE
-  ),
-  (
-    'WA-COMP-50M',
-    'Compound Outdoor 50m (WA 80cm 6-Ring)',
-    'Compound',
-    'WA_80cm_6ring',
-    50,
-    6,
-    6,
-    '10_to_5_m',
-    10,
-    TRUE,
-    '["X","10","9","8","7","6","5","M"]'::JSONB,
-    'Target face 80cm 6-ring (nilai 10 hingga 5). Panah di luar ring 5 dihitung M (0).',
-    TRUE
-  ),
-  (
-    'PTM-STD-30M',
-    'Standard Bow 30m (WA 80cm 10-Ring)',
-    'Standard Bow',
-    'WA_80cm_10ring',
-    30,
-    6,
-    5,
-    'x_10_to_1_m',
-    10,
-    TRUE,
-    '["X","10","9","8","7","6","5","4","3","2","1","M"]'::JSONB,
-    'Kategori Standard Bow pembinaan klub jarak 30m.',
-    TRUE
-  ),
-  (
-    'PTM-PERPATRI-10',
-    'PERPATRI 10-Ring Tradisional (6 Panah x 5 Rambahan)',
-    'Barebow',
+    'PTM-BB-STD-30M',
+    'Barebow Standart · 30m (10 Ring PERPATRI)',
+    'Barebow Standart',
     'Perpatri_10ring',
     30,
     6,
@@ -184,14 +124,14 @@ VALUES
     10,
     TRUE,
     '["X","10","9","8","7","6","5","4","3","2","1","M"]'::JSONB,
-    'Target face resmi 10 Ring PERPATRI (Biru 1-2, Putih 3-4, Merah 5-6, Hitam 7-8, Kuning 9-10-X).',
+    'Kategori Barebow Standart dengan target 10 Ring PERPATRI.',
     TRUE
   ),
   (
-    'IDN-HORSE-30M',
-    'Barebow & Horsebow 30m',
-    'Horsebow',
-    'Indonesian_Traditional',
+    'PTM-BB-TRD-30M',
+    'Barebow Tradisi · 30m (10 Ring PERPATRI)',
+    'Barebow Tradisi',
+    'Perpatri_10ring',
     30,
     6,
     5,
@@ -199,11 +139,57 @@ VALUES
     10,
     TRUE,
     '["X","10","9","8","7","6","5","4","3","2","1","M"]'::JSONB,
-    'Aturan latihan & Latber panahan tradisional / horsebow jarak 30 meter.',
+    'Kategori Barebow Tradisi dengan target 10 Ring PERPATRI.',
+    TRUE
+  ),
+  (
+    'PTM-HORSE-30M',
+    'Horsebow · 30m (10 Ring PERPATRI)',
+    'Horsebow',
+    'Perpatri_10ring',
+    30,
+    6,
+    5,
+    'x_10_to_1_m',
+    10,
+    TRUE,
+    '["X","10","9","8","7","6","5","4","3","2","1","M"]'::JSONB,
+    'Kategori Horsebow dengan target 10 Ring PERPATRI.',
+    TRUE
+  ),
+  (
+    'PTM-JEMP-30M',
+    'Jemparingan · 30m (10 Ring PERPATRI)',
+    'Jemparingan',
+    'Perpatri_10ring',
+    30,
+    6,
+    5,
+    'x_10_to_1_m',
+    10,
+    TRUE,
+    '["X","10","9","8","7","6","5","4","3","2","1","M"]'::JSONB,
+    'Kategori Jemparingan dengan target 10 Ring PERPATRI.',
+    TRUE
+  ),
+  (
+    'PTM-PERPANI-30M',
+    'Busur Perpani · 30m (10 Ring PERPATRI)',
+    'Busur Perpani',
+    'Perpatri_10ring',
+    30,
+    6,
+    5,
+    'x_10_to_1_m',
+    10,
+    TRUE,
+    '["X","10","9","8","7","6","5","4","3","2","1","M"]'::JSONB,
+    'Kategori Busur Perpani dengan target 10 Ring PERPATRI.',
     TRUE
   )
 ON CONFLICT (code) DO UPDATE
 SET name = EXCLUDED.name,
+    discipline = EXCLUDED.discipline,
     target_face = EXCLUDED.target_face,
     distance_meters = EXCLUDED.distance_meters,
     arrows_per_end = EXCLUDED.arrows_per_end,
@@ -212,7 +198,7 @@ SET name = EXCLUDED.name,
     ring_values = EXCLUDED.ring_values,
     is_active = EXCLUDED.is_active;
 
--- 5. PUBLIC CLUB CONTENT & GALLERY (PUBLISHED)
+-- 5. IDENTITAS KLUB RESMI PESANTRENDMANAH KOTA PASURUAN
 INSERT INTO public.club_contents (
   content_type, title, slug, summary, body, metadata, status, published_at
 )
@@ -221,128 +207,20 @@ VALUES
     'club_profile',
     'Tentang PesanTrendManah',
     'tentang-pesantrendmanah',
-    'Klub panahan modern di Bandung yang membina atlet lintas kategori dari panah pertama hingga podium.',
-    'PesanTrendManah menggabungkan pembinaan teknik panahan terstruktur, tradisi sportif, dan pencatatan skor digital untuk seluruh anggota.',
-    '{"founded_year": 2021, "city": "Bandung", "disciplines": ["Recurve", "Compound", "Barebow", "Horsebow", "Standard Bow"]}'::JSONB,
-    'published',
-    NOW()
-  ),
-  (
-    'vision_mission',
-    'Visi & Misi Pembinaan Klub',
-    'visi-misi-pesantrendmanah',
-    'Membangun komunitas panahan berprestasi, berkarakter, dan berbasis data latihan.',
-    'Visi: Menjadi pusat pembinaan panahan unggulan di Jawa Barat. Misi: Menyelenggarakan kelas Dasar Panahan, Kelas Pengembangan, dan Latihan Bersama mingguan.',
-    '{}'::JSONB,
-    'published',
-    NOW()
-  ),
-  (
-    'achievement',
-    'Juara Umum Kejuaraan Panahan Bandung 2026',
-    'juara-umum-bandung-2026',
-    'Kontingen PesanTrendManah membawa pulang 4 emas dan 3 perak pada kategori Recurve dan Compound.',
-    'Pencapaian hasil evaluasi rambahan rutin dan kedisiplinan latihan bersama tim pelatih.',
-    '{"medals": {"gold": 4, "silver": 3, "bronze": 2}, "year": 2026}'::JSONB,
-    'published',
-    NOW()
-  ),
-  (
-    'news',
-    'Persiapan Piala PesanTrendManah Akhir Tahun',
-    'persiapan-piala-akhir-tahun',
-    'Simulasi skoring klub dibuka untuk seluruh anggota aktif pada 27 Desember 2026.',
-    'Atlet diimbau memastikan perlengkapan dan memverifikasi kategori busur sebelum hari pertandingan.',
-    '{}'::JSONB,
+    'Klub panahan PesanTrendManah di Kota Pasuruan, Jawa Timur — membina kategori Barebow Standart, Barebow Tradisi, Horsebow, Jemparingan, dan Busur Perpani.',
+    'PesanTrendManah beralamat di Jl. Veteran No. 9a, Kelurahan Bugul Lor, Kecamatan Panggungrejo, Kota Pasuruan, Jawa Timur 67129.',
+    '{"city": "Kota Pasuruan, Jawa Timur", "address": "Jl. Veteran No. 9a, Kelurahan Bugul Lor, Kecamatan Panggungrejo, Kota Pasuruan, Jawa Timur 67129", "disciplines": ["Barebow Standart", "Barebow Tradisi", "Horsebow", "Jemparingan", "Busur Perpani"]}'::JSONB,
     'published',
     NOW()
   ),
   (
     'contact',
-    'Kontak & Lokasi Lapangan',
+    'Sekretariat & Lapangan PesanTrendManah',
     'kontak-lapangan-pesantrendmanah',
-    'Lapangan Utama & Indoor PesanTrendManah — Bandung, Indonesia.',
-    'Alamat: Jl. Panahan Raya No. 18, Bandung. Jadwal Operasional: Selasa-Minggu 07.00-17.30 WIB. WhatsApp: +62 812-1000-1001.',
-    '{"address": "Jl. Panahan Raya No. 18, Bandung", "phone": "+62 812-1000-1001", "email": "info@pesantrendmanah.id", "hours": "Selasa - Minggu, 07:00 - 17:30 WIB"}'::JSONB,
+    'Jl. Veteran No. 9a, Kel. Bugul Lor, Kec. Panggungrejo, Kota Pasuruan, Jawa Timur 67129',
+    'Jl. Veteran No. 9a, Kelurahan Bugul Lor, Kecamatan Panggungrejo, Kota Pasuruan, Jawa Timur 67129.',
+    '{"address": "Jl. Veteran No. 9a, Kelurahan Bugul Lor, Kecamatan Panggungrejo, Kota Pasuruan, Jawa Timur 67129", "city": "Kota Pasuruan", "province": "Jawa Timur", "postal_code": "67129"}'::JSONB,
     'published',
     NOW()
   )
 ON CONFLICT (slug) DO NOTHING;
-
-INSERT INTO public.club_gallery (title, caption, image_url, category, taken_at, status, sort_order)
-SELECT 'Sesi Latihan Lapangan Utama', 'Pembinaan teknik Olympic Recurve di Lapangan Utama Bandung.', '/images/figma/hero-archery.png', 'Latihan', '2026-12-14', 'published', 1
-WHERE NOT EXISTS (
-  SELECT 1 FROM public.club_gallery WHERE title = 'Sesi Latihan Lapangan Utama'
-);
-
--- 6. TRAINING SCHEDULES & COMPETITIONS (MATCHING FIGMA & DASHBOARD)
-INSERT INTO public.training_sessions (
-  title, description, session_type, discipline, session_date, start_time, end_time, location, max_participants, status, notes
-)
-SELECT v.title, v.description, v.session_type, v.discipline, v.session_date::DATE, v.start_time::TIME, v.end_time::TIME, v.location, v.max_participants, v.status, v.notes
-FROM (
-  VALUES
-    ('Latber Akhir Pekan', 'Latihan bersama seluruh divisi dengan simulasi rambahan resmi.', 'latber', 'Recurve', '2026-12-19', '08:00', '11:00', 'Lapangan Utama', 30, 'scheduled', 'Wajib membawa pelindung lengan dan 6 anak panah.'),
-    ('Sesi Teknik & Akurasi', 'Penguatan anchor point, follow-through, dan evaluasi form.', 'regular', 'Recurve', '2026-12-23', '16:00', '18:00', 'Lapangan Indoor', 16, 'scheduled', 'Fokus jarak 18m dan 30m.'),
-    ('Simulasi Skoring Klub', 'Simulasi scoring 5 rambahan untuk evaluasi peringkat akhir bulan.', 'assessment', 'Compound', '2026-12-27', '08:00', '11:30', 'Lapangan Utama', 20, 'scheduled', 'Kuota hampir penuh, konfirmasi kehadiran H-1.')
-) AS v(title, description, session_type, discipline, session_date, start_time, end_time, location, max_participants, status, notes)
-WHERE NOT EXISTS (
-  SELECT 1 FROM public.training_sessions ts WHERE ts.title = v.title AND ts.session_date = v.session_date::DATE
-);
-
-INSERT INTO public.latber_events (
-  title, description, event_date, start_time, end_time, location, discipline, distance_meters, status, notes
-)
-SELECT 'Latber Akhir Pekan Desember', 'Latihan bersama lintas divisi untuk mengukur konsistensi skor akhir tahun.', '2026-12-19', '08:00', '11:30', 'Lapangan Utama', 'All', 30, 'upcoming', 'Terbuka untuk seluruh anggota aktif PesanTrendManah.'
-WHERE NOT EXISTS (
-  SELECT 1 FROM public.latber_events WHERE title = 'Latber Akhir Pekan Desember'
-);
-
-INSERT INTO public.competitions (
-  title, slug, description, level, discipline, start_date, end_date, registration_deadline, location, rules_summary, status
-)
-VALUES (
-  'Piala PesanTrendManah Akhir Tahun 2026',
-  'piala-pesantrendmanah-2026',
-  'Kejuaraan internal dan undangan antar klub Bandung Raya.',
-  'internal',
-  'Recurve',
-  '2026-12-28',
-  '2026-12-29',
-  '2026-12-24',
-  'Lapangan Utama PesanTrendManah',
-  'Kualifikasi 30m (5 rambahan x 3 panah) / 70m sesuai divisi.',
-  'upcoming'
-)
-ON CONFLICT (slug) DO NOTHING;
-
--- 7. PRODUCT CATEGORIES & 6 FIGMA CATALOG PRODUCTS (IDR)
-INSERT INTO public.product_categories (name, slug, description, sort_order, is_active)
-VALUES
-  ('Busur', 'busur', 'Busur Recurve, Barebow, dan perlengkapan utama.', 1, TRUE),
-  ('Anak Panah', 'anak-panah', 'Anak panah karbon dan latihan terkalibrasi.', 2, TRUE),
-  ('Aksesori', 'aksesori', 'Quiver, arm guard, dan perlengkapan penunjang latihan.', 3, TRUE)
-ON CONFLICT (slug) DO UPDATE
-SET name = EXCLUDED.name,
-    description = EXCLUDED.description;
-
-INSERT INTO public.products (
-  category_id, category_label, name, slug, sku, subtitle, description, price_idr, stock_quantity, image_url, is_featured, is_active
-)
-SELECT c.id, p.category_label, p.name, p.slug, p.sku, p.subtitle, p.description, p.price_idr, p.stock_quantity, p.image_url, p.is_featured, TRUE
-FROM (
-  VALUES
-    ('busur', 'BUSUR', 'Recurve Start 24', 'recurve-start-24', 'PTM-BOW-024', 'Kidal / Kanan · 20–24 lbs', 'Busur recurve seimbang untuk atlet pemula hingga menengah dengan riser ringan dan tarikan halus.', 1450000, 10, '/images/figma/product-recurve-start-24.png', TRUE),
-    ('anak-panah', 'ANAK PANAH', 'Arrow Carbon 600', 'arrow-carbon-600', 'PTM-ARW-600', 'Spine 600 · Set 6', 'Set 6 anak panah karbon spine 600 dengan kelurusan presisi untuk latihan jarak 30m–50m.', 780000, 16, '/images/figma/product-arrow-carbon-600.png', TRUE),
-    ('aksesori', 'AKSESORI', 'Quiver Field Pro', 'quiver-field-pro', 'PTM-QVR-001', 'Hitam / Olive', 'Quiver pinggang lapangan berbahan kanvas tahan cuaca dengan pembagi tabung anak panah.', 325000, 2, '/images/figma/product-quiver-field-pro.png', TRUE),
-    ('busur', 'BUSUR', 'Barebow Core 25', 'barebow-core-25', 'PTM-BOW-025', 'Kanan · Riser 25 inci', 'Riser CNC aluminium 25 inci khusus divisi Barebow dengan keseimbangan bobot bawah.', 1850000, 7, '/images/figma/product-barebow-core-25.png', FALSE),
-    ('anak-panah', 'ANAK PANAH', 'Arrow Practice 800', 'arrow-practice-800', 'PTM-ARW-800', 'Spine 800 · Set 6', 'Anak panah latihan harian spine 800 dengan vane hijau terang agar mudah ditemukan di lapangan.', 420000, 24, '/images/figma/product-arrow-practice-800.png', FALSE),
-    ('aksesori', 'AKSESORI', 'Arm Guard Flex', 'arm-guard-flex', 'PTM-ARM-001', 'Hitam · S / M / L', 'Pelindung lengan ergonomis dengan ventilasi udara dan tali velcro yang nyaman dipakai lama.', 125000, 18, '/images/figma/product-arm-guard-flex.png', FALSE)
-) AS p(cat_slug, category_label, name, slug, sku, subtitle, description, price_idr, stock_quantity, image_url, is_featured)
-JOIN public.product_categories c ON c.slug = p.cat_slug
-ON CONFLICT (slug) DO UPDATE
-SET category_label = EXCLUDED.category_label,
-    subtitle = EXCLUDED.subtitle,
-    price_idr = EXCLUDED.price_idr,
-    image_url = EXCLUDED.image_url,
-    is_featured = EXCLUDED.is_featured;

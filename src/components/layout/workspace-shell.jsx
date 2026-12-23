@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -27,6 +27,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { CLUB_INFO } from "@/lib/config/club";
 import { PERMISSIONS, ROLE_LABELS, ROLES } from "@/lib/permissions/constants";
 import { hasPermission } from "@/lib/permissions/matrix";
 import { cn } from "@/lib/utils/cn";
@@ -133,6 +134,18 @@ export function WorkspaceShell({
 
   const { core, management } = buildNavSections(actor.role, dashboardHref);
 
+  useEffect(() => {
+    if (!mobileMenuOpen && !notifOpen) return undefined;
+    function onKeyDown(e) {
+      if (e.key === "Escape") {
+        setMobileMenuOpen(false);
+        setNotifOpen(false);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileMenuOpen, notifOpen]);
+
   async function handleLogout() {
     setLoggingOut(true);
     try {
@@ -152,7 +165,11 @@ export function WorkspaceShell({
 
   function handleSearchKeyDown(e) {
     if (e.key === "Enter" && !onSearchChange && localSearch.trim()) {
-      router.push(`/dashboard/members?search=${encodeURIComponent(localSearch.trim())}`);
+      if (actor.role === ROLES.MEMBER) {
+        router.push("/dashboard/scoring/history");
+      } else {
+        router.push(`/dashboard/members?search=${encodeURIComponent(localSearch.trim())}`);
+      }
     }
   }
 
@@ -254,7 +271,7 @@ export function WorkspaceShell({
         <div className="flex flex-col gap-[6px] rounded-[12px] bg-[#222923] px-[13px] py-[12px]">
           <p className="text-[10px] font-extrabold text-[#ffda42]">● KLUB AKTIF</p>
           <p className="text-[15px] font-extrabold leading-[19px] text-white">Musim 2026</p>
-          <p className="text-[11px] font-medium text-[#d6ddd4]">Bandung, Indonesia</p>
+          <p className="text-[11px] font-medium text-[#d6ddd4]">{CLUB_INFO.cityProvince}</p>
         </div>
 
         <button
@@ -280,7 +297,12 @@ export function WorkspaceShell({
 
         {/* Drawer Sidebar Mobile/Tablet */}
         {mobileMenuOpen && (
-          <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu Navigasi Ruang Kerja"
+            className="fixed inset-0 z-50 flex lg:hidden"
+          >
             <div
               className="fixed inset-0 bg-[#1d221e]/50"
               onClick={() => setMobileMenuOpen(false)}
@@ -326,6 +348,7 @@ export function WorkspaceShell({
                 <Search className="size-[16px] shrink-0 text-[#62675d]" />
                 <input
                   type="search"
+                  aria-label="Pencarian ruang kerja"
                   value={localSearch}
                   onChange={handleSearchInput}
                   onKeyDown={handleSearchKeyDown}
@@ -337,22 +360,26 @@ export function WorkspaceShell({
               <div className="relative">
                 <button
                   type="button"
-                  aria-label="Notifikasi"
+                  aria-label="Informasi status ruang kerja"
+                  aria-expanded={notifOpen}
                   onClick={() => setNotifOpen((prev) => !prev)}
                   className="relative flex size-[39px] cursor-pointer items-center justify-center rounded-[9px] border border-[#e7e6e0] bg-[#ffffff] text-[#1d221e] hover:bg-[#f6f5f2]"
                 >
                   <Bell className="size-[18px]" />
-                  <span className="absolute right-[8px] top-[7px] size-[6px] rounded-full bg-[#d03c3c]" />
                 </button>
                 {notifOpen && (
-                  <div className="absolute right-0 top-[46px] z-40 w-[280px] rounded-[14px] border border-[#e7e6e0] bg-white p-3.5 shadow-lg">
+                  <div
+                    role="dialog"
+                    aria-label="Status Ruang Kerja"
+                    className="absolute right-0 top-[46px] z-40 w-[280px] rounded-[14px] border border-[#e7e6e0] bg-white p-3.5 shadow-lg"
+                  >
                     <p className="text-[12px] font-extrabold text-[#1d221e]">
-                      Pembaruan Ruang Kerja
+                      Status Ruang Kerja
                     </p>
                     <p className="mt-1 text-[11px] font-medium text-[#62675d]">
                       {actor.isDemo
-                        ? "Mode Data Dummy Lokal aktif — siap disambungkan ke Supabase via .env.local."
-                        : "Terhubung dengan database Supabase PesanTrendManah."}
+                        ? "Berjalan pada mode simulasi data lokal."
+                        : "Koneksi database klub aktif dan siap digunakan."}
                     </p>
                     <Link
                       href="/dashboard/training"

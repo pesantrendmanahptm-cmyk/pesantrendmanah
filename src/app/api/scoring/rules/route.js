@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireActor } from "@/lib/auth/session";
 import { PERMISSIONS } from "@/lib/permissions/constants";
 import { handleApiError } from "@/lib/utils/api-response";
-import { scoringRuleSchema } from "@/schemas/scoring";
+import { scoringRuleSchema, scoringRuleUpdateSchema } from "@/schemas/scoring";
 import {
   createScoringRule,
   listScoringRules,
@@ -40,10 +40,14 @@ export async function PATCH(request) {
   try {
     const actor = await requireActor(PERMISSIONS.SCORING_RULES_MANAGE);
     const body = await request.json();
-    if (!body.id) {
-      return NextResponse.json({ error: "ID aturan scoring wajib diisi." }, { status: 400 });
+    const parsed = scoringRuleUpdateSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Pembaruan aturan scoring tidak valid." },
+        { status: 400 }
+      );
     }
-    const rule = await updateScoringRule(actor, body.id, body);
+    const rule = await updateScoringRule(actor, parsed.data.id, parsed.data);
     return NextResponse.json({ rule });
   } catch (error) {
     return handleApiError(error);

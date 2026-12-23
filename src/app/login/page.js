@@ -2,6 +2,12 @@ import { Suspense } from "react";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { LoginClientForm } from "@/components/auth/login-form";
 
+export const metadata = {
+  title: "Masuk Akun",
+  description: "Masuk ke ruang kerja PesanTrendManah sebagai Anggota, Pelatih, atau Super Admin.",
+  alternates: { canonical: "/login" },
+};
+
 export default function LoginPage() {
   const showDemoQuickLogin =
     process.env.NODE_ENV !== "production" && !isSupabaseConfigured();

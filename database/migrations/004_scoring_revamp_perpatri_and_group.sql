@@ -236,7 +236,7 @@ INSERT INTO public.scoring_rules (
 VALUES (
   'PTM-PERPATRI-10',
   'PERPATRI 10-Ring Tradisional (6 Panah x 5 Rambahan)',
-  'Barebow',
+  'Barebow Standart',
   'Perpatri_10ring',
   30,
   6,

@@ -13,10 +13,54 @@ const inter = Inter({
   weight: ["400", "500", "600", "700"],
 });
 
+const APP_BASE_URL =
+  process.env.NEXT_PUBLIC_APP_URL && process.env.NEXT_PUBLIC_APP_URL.startsWith("http")
+    ? process.env.NEXT_PUBLIC_APP_URL
+    : "https://pesantrendmanah.vercel.app";
+
 export const metadata = {
-  title: "PesanTrendManah — Platform Manajemen Klub Panahan Modern",
+  metadataBase: new URL(APP_BASE_URL),
+  title: {
+    default: "PesanTrendManah — Platform Manajemen Klub Panahan Modern",
+    template: "%s | PesanTrendManah",
+  },
   description:
-    "Platform manajemen klub panahan PesanTrendManah untuk pembinaan atlet, jadwal latihan, Latber, kompetisi, scoring panahan, dan toko perlengkapan klub.",
+    "Platform manajemen klub panahan PesanTrendManah untuk pembinaan atlet, jadwal latihan, Latber, kompetisi, scoring 10 Ring PERPATRI, dan toko perlengkapan klub.",
+  keywords: [
+    "PesanTrendManah",
+    "klub panahan Pasuruan",
+    "panahan Jawa Timur",
+    "manajemen klub panahan",
+    "scoring panahan PERPATRI",
+    "latihan panahan",
+    "toko perlengkapan panahan",
+  ],
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    siteName: "PesanTrendManah",
+    title: "PesanTrendManah — Platform Manajemen Klub Panahan Modern",
+    description:
+      "Kelola anggota, pelatih, jadwal latihan, Latber, kompetisi, dan skoring panahan 10 Ring PERPATRI dalam satu platform.",
+    images: [
+      {
+        url: "/images/figma/hero-archery.png",
+        width: 720,
+        height: 643,
+        alt: "Pemanah berlatih di lapangan PesanTrendManah",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "PesanTrendManah — Platform Manajemen Klub Panahan Modern",
+    description:
+      "Platform manajemen klub panahan modern untuk pembinaan atlet, skoring PERPATRI, dan toko perlengkapan klub.",
+    images: ["/images/figma/hero-archery.png"],
+  },
+  alternates: {
+    canonical: "/",
+  },
 };
 
 export default function RootLayout({ children }) {
