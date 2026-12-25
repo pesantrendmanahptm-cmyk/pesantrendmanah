@@ -154,7 +154,7 @@ export function LoginClientForm({ showDemoQuickLogin }) {
             Supabase belum dikonfigurasi. Uji masing-masing role atau login manual dengan email
             demo dan password <code className="font-bold text-[#1d221e]">PesanTrend2026!</code>
           </p>
-          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Button
               variant="dark"
               size="sm"
@@ -179,6 +179,14 @@ export function LoginClientForm({ showDemoQuickLogin }) {
             >
               {demoLoadingRole === ROLES.MEMBER ? "..." : "Anggota"}
             </Button>
+            <Button
+              variant="subtle"
+              size="sm"
+              disabled={demoLoadingRole !== null}
+              onClick={() => handleDemoQuickLogin(ROLES.GUEST)}
+            >
+              {demoLoadingRole === ROLES.GUEST ? "..." : "Tamu"}
+            </Button>
           </div>
         </div>
       )}
@@ -188,7 +196,7 @@ export function LoginClientForm({ showDemoQuickLogin }) {
           ← Kembali ke Beranda
         </Link>
         <Link href="/register" className="font-extrabold text-[#b54814] hover:underline">
-          Daftar Anggota Baru
+          Daftar Sebagai Tamu
         </Link>
       </div>
     </div>

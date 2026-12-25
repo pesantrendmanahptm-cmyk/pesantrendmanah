@@ -36,6 +36,11 @@ export const athleteProfileSchema = z.object({
   fullName: z.string().trim().min(3, "Nama lengkap minimal 3 karakter.").max(120),
   gender: emptyStringToNull(z.enum(["male", "female"])),
   dateOfBirth: optionalDateSchema,
+  ageYears: z
+    .union([z.coerce.number().int().min(4).max(100), z.literal(""), z.null()])
+    .optional()
+    .transform((val) => (val === "" ? null : val)),
+  schoolOrigin: emptyStringToNull(z.string().trim().max(160)),
   phone: emptyStringToNull(z.string().trim().max(24)),
   email: optionalEmailSchema,
   address: emptyStringToNull(z.string().trim().max(300)),
@@ -51,6 +56,11 @@ export const athleteSelfUpdateSchema = z.object({
   phone: emptyStringToNull(z.string().trim().max(24)),
   address: emptyStringToNull(z.string().trim().max(300)),
   dateOfBirth: optionalDateSchema,
+  ageYears: z
+    .union([z.coerce.number().int().min(4).max(100), z.literal(""), z.null()])
+    .optional()
+    .transform((val) => (val === "" ? null : val)),
+  schoolOrigin: emptyStringToNull(z.string().trim().max(160)),
   gender: emptyStringToNull(z.enum(["male", "female"])),
   primaryDiscipline: z.enum(ARCHERY_DISCIPLINES).optional(),
 });
@@ -79,7 +89,7 @@ export const userManagementSchema = z.object({
   fullName: z.string().trim().min(3, "Nama lengkap minimal 3 karakter.").max(120),
   email: z.string().trim().email("Format email tidak valid."),
   phone: emptyStringToNull(z.string().trim().max(24)),
-  primaryRole: z.enum(["super_admin", "coach", "member"]),
+  primaryRole: z.enum(["super_admin", "coach", "member", "guest"]),
   status: z.enum(["active", "inactive", "suspended"]).default("active"),
   password: optionalPasswordSchema,
 });
@@ -88,7 +98,7 @@ export const userAdminUpdateSchema = z
   .object({
     fullName: z.string().trim().min(3, "Nama lengkap minimal 3 karakter.").max(120),
     phone: emptyStringToNull(z.string().trim().max(24)),
-    primaryRole: z.enum(["super_admin", "coach", "member"]),
+    primaryRole: z.enum(["super_admin", "coach", "member", "guest"]),
     status: z.enum(["active", "inactive", "suspended"]),
   })
   .partial()

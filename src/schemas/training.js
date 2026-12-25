@@ -86,5 +86,14 @@ export const clubContentSchema = z.object({
   slug: z.string().trim().min(3).max(180).optional().nullable(),
   summary: z.string().trim().max(500).optional().nullable(),
   body: z.string().trim().min(3, "Isi konten wajib diisi.").max(8000),
+  metadata: z
+    .object({
+      whatsappNumber: z.string().trim().max(32).optional().nullable(),
+      instagramUrl: z.string().trim().max(400).optional().nullable(),
+      youtubeUrl: z.string().trim().max(400).optional().nullable(),
+      tiktokUrl: z.string().trim().max(400).optional().nullable(),
+    })
+    .optional()
+    .nullable(),
   status: z.enum(["draft", "published", "archived"]).default("draft"),
 });

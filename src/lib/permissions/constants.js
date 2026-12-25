@@ -9,7 +9,7 @@ export const ROLE_LABELS = Object.freeze({
   [ROLES.SUPER_ADMIN]: "Super Admin",
   [ROLES.COACH]: "Pelatih",
   [ROLES.MEMBER]: "Anggota",
-  [ROLES.GUEST]: "Guest",
+  [ROLES.GUEST]: "Tamu",
 });
 
 export const ROLE_HOME_ROUTES = Object.freeze({
@@ -30,6 +30,11 @@ export const PERMISSIONS = Object.freeze({
   DASHBOARD_ADMIN_VIEW: "dashboard:admin:view",
   DASHBOARD_COACH_VIEW: "dashboard:coach:view",
   DASHBOARD_MEMBER_VIEW: "dashboard:member:view",
+  DASHBOARD_GUEST_VIEW: "dashboard:guest:view",
+
+  MEMBERSHIP_APPLY: "membership:apply",
+  MEMBERSHIP_PACKAGES_MANAGE: "membership:packages:manage",
+  MEMBERSHIP_APPLICATIONS_VERIFY: "membership:applications:verify",
 
   USERS_MANAGE: "users:manage",
   ROLES_MANAGE: "roles:manage",
@@ -95,6 +100,19 @@ export const ROUTE_PERMISSION_RULES = Object.freeze([
   { prefix: "/dashboard/admin", anyOf: [PERMISSIONS.DASHBOARD_ADMIN_VIEW] },
   { prefix: "/dashboard/coach", anyOf: [PERMISSIONS.DASHBOARD_COACH_VIEW] },
   { prefix: "/dashboard/member", anyOf: [PERMISSIONS.DASHBOARD_MEMBER_VIEW] },
+  { prefix: "/dashboard/guest", anyOf: [PERMISSIONS.DASHBOARD_GUEST_VIEW] },
+  {
+    prefix: "/dashboard/membership/manage",
+    anyOf: [PERMISSIONS.MEMBERSHIP_PACKAGES_MANAGE, PERMISSIONS.MEMBERSHIP_APPLICATIONS_VERIFY],
+  },
+  {
+    prefix: "/dashboard/membership",
+    anyOf: [
+      PERMISSIONS.MEMBERSHIP_APPLY,
+      PERMISSIONS.MEMBERSHIP_PACKAGES_MANAGE,
+      PERMISSIONS.MEMBERSHIP_APPLICATIONS_VERIFY,
+    ],
+  },
   { prefix: "/dashboard/users", anyOf: [PERMISSIONS.USERS_MANAGE] },
   {
     prefix: "/dashboard/coaches",

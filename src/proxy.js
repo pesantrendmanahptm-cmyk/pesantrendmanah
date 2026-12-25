@@ -37,6 +37,7 @@ export async function proxy(request) {
   let response = NextResponse.next({ request: { headers: requestHeaders } });
   let role = ROLES.GUEST;
   let status = "active";
+  let isAuthenticated = false;
   let verifiedActor = null;
 
   if (isSupabaseConfigured()) {
@@ -72,6 +73,7 @@ export async function proxy(request) {
       if (profile) {
         role = profile.primary_role;
         status = profile.status;
+        isAuthenticated = true;
         const superAdminRec = Array.isArray(profile.super_admin_profile)
           ? profile.super_admin_profile[0]
           : profile.super_admin_profile;
@@ -108,6 +110,7 @@ export async function proxy(request) {
       if (user) {
         role = user.primaryRole;
         status = user.status;
+        isAuthenticated = true;
       }
     }
   }
@@ -131,7 +134,7 @@ export async function proxy(request) {
       normalized.startsWith("/api/public/") ||
       normalized === "/api/health";
 
-    if (!isPublicApi && role === ROLES.GUEST) {
+    if (!isPublicApi && !isAuthenticated) {
       return NextResponse.json(
         { error: "Autentikasi diperlukan untuk mengakses endpoint ini." },
         { status: 401 }
@@ -148,7 +151,7 @@ export async function proxy(request) {
     return response;
   }
 
-  const access = evaluateRouteAccess({ role, status, pathname: normalized });
+  const access = evaluateRouteAccess({ role, status, isAuthenticated, pathname: normalized });
   if (!access.allowed && access.redirectTo) {
     const redirectUrl = new URL(access.redirectTo, request.url);
     return NextResponse.redirect(redirectUrl);

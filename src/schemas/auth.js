@@ -1,11 +1,14 @@
 import { z } from "zod";
-import { ARCHERY_DISCIPLINES, DEFAULT_ARCHERY_DISCIPLINE } from "@/lib/config/club";
 
 export const loginSchema = z.object({
   email: z.string().trim().email("Format email tidak valid."),
   password: z.string().min(6, "Password minimal 6 karakter."),
 });
 
+/**
+ * Skema registrasi publik akun Tamu.
+ * Tidak meminta pilihan kategori busur pada tahap awal; minat busur diisi saat pengajuan menjadi Anggota.
+ */
 export const registerSchema = z
   .object({
     fullName: z
@@ -17,13 +20,10 @@ export const registerSchema = z
     phone: z
       .string()
       .trim()
-      .min(8, "Nomor telepon minimal 8 digit.")
-      .max(20, "Nomor telepon maksimal 20 digit.")
+      .min(8, "Nomor WhatsApp minimal 8 digit.")
+      .max(20, "Nomor WhatsApp maksimal 20 digit.")
       .optional()
       .or(z.literal("")),
-    primaryDiscipline: z
-      .enum(ARCHERY_DISCIPLINES)
-      .default(DEFAULT_ARCHERY_DISCIPLINE),
     password: z
       .string()
       .min(8, "Password minimal 8 karakter.")

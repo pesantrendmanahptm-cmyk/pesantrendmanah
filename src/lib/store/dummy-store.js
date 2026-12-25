@@ -153,6 +153,17 @@ function createInitialDummyData() {
       passwordHash: defaultDemoHash,
       createdAt: "2026-01-08T08:00:00+07:00",
     },
+    {
+      id: "user-guest-1",
+      email: "tamu@pesantrendmanah.id",
+      fullName: "Nabil Pratama (Tamu)",
+      phone: "081210004001",
+      avatarUrl: null,
+      primaryRole: ROLES.GUEST,
+      status: "active",
+      passwordHash: defaultDemoHash,
+      createdAt: "2026-12-20T09:00:00+07:00",
+    },
   ];
 
   const superAdmins = [
@@ -802,10 +813,51 @@ function createInitialDummyData() {
       slug: "kontak-lokasi",
       summary: "Jl. Veteran No. 9a, Kel. Bugul Lor, Kec. Panggungrejo, Kota Pasuruan, Jawa Timur 67129.",
       body: "Alamat: Jl. Veteran No. 9a, Kelurahan Bugul Lor, Kecamatan Panggungrejo, Kota Pasuruan, Jawa Timur 67129.",
+      metadata: {
+        whatsappNumber: "0895632343447",
+        instagramUrl: "https://www.instagram.com/pesantrendmanah.klub?jplx=dzZnZnZ2OGNmdXdj",
+        youtubeUrl: "https://youtube.com/@pesantrendmanah?si=sTFmTubt1buyY2CJ",
+        tiktokUrl: "https://www.tiktok.com/@pesantrendmanah?_r=1&_t=ZS-9CSyrD712sG",
+      },
       status: "published",
       publishedAt: "2026-12-01",
     },
   ];
+
+  const membershipPackages = [
+    {
+      id: "pkg-pelajar",
+      code: "PKG-PELAJAR",
+      name: "Paket Pelajar / Pemula",
+      tagline: "Program pembinaan dasar panahan untuk pelajar, santri, dan pemula.",
+      priceLabel: "Konsultasi biaya via WhatsApp Admin",
+      benefits: [
+        "Latihan rutin terjadwal bersama pelatih klub",
+        "Peminjaman perlengkapan busur dasar selama sesi latihan",
+        "Akses skoring 10 Ring PERPATRI & pantauan grafik progres",
+        "Konsultasi pemilihan busur sesuai kategori resmi",
+      ],
+      sortOrder: 1,
+      isActive: true,
+    },
+    {
+      id: "pkg-reguler",
+      code: "PKG-REGULER",
+      name: "Paket Reguler / Prestasi",
+      tagline: "Keanggotaan penuh untuk pemanah umum yang ingin latihan rutin, Latber, dan kompetisi.",
+      priceLabel: "Konsultasi biaya via WhatsApp Admin",
+      benefits: [
+        "Akses seluruh jadwal latihan rutin & kegiatan Latber klub",
+        "Pendampingan intensif pelatih sesuai kategori busur pilihan",
+        "Keikutsertaan kompetisi internal, seleksi, dan leaderboard klub",
+        "Kartu ID Anggota PesanTrendManah & statistik performa lengkap",
+      ],
+      sortOrder: 2,
+      isActive: true,
+    },
+  ];
+
+  const membershipApplications = [];
 
   const clubGallery = [
     {
@@ -955,6 +1007,8 @@ function createInitialDummyData() {
     products,
     clubContents,
     clubGallery,
+    membershipPackages,
+    membershipApplications,
     orders,
     carts,
     activityLogs,

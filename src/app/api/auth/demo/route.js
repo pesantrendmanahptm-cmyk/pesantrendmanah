@@ -12,6 +12,7 @@ const DEMO_EMAIL_BY_ROLE = {
   [ROLES.SUPER_ADMIN]: "dimas@pesantrendmanah.id",
   [ROLES.COACH]: "rizky@pesantrendmanah.id",
   [ROLES.MEMBER]: "rania@pesantrendmanah.id",
+  [ROLES.GUEST]: "tamu@pesantrendmanah.id",
 };
 
 /**
@@ -47,7 +48,7 @@ export async function POST(request) {
         fullName: user.fullName,
         role: user.primaryRole,
       },
-      redirectTo: getDashboardPathForRole(user.primaryRole),
+      redirectTo: getDashboardPathForRole(user.primaryRole, true),
     });
 
     response.cookies.set(DEV_SESSION_COOKIE, signDevSessionToken(user.id), {

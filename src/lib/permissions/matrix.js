@@ -56,10 +56,30 @@ const COACH_PERMISSIONS = [
   PERMISSIONS.REPORTS_COACHING_READ,
 ];
 
+// Pengunjung belum login (anon): akses ketat hanya Home Publik
 const GUEST_PERMISSIONS = [
   PERMISSIONS.PUBLIC_HOME_READ,
   PERMISSIONS.CONTENT_PUBLIC_READ,
 ];
+
+// Tamu Terdaftar (login sebagai role 'guest'): akses umum tanpa data internal klub + pengajuan anggota
+const REGISTERED_GUEST_PERMISSIONS = new Set([
+  PERMISSIONS.PUBLIC_HOME_READ,
+  PERMISSIONS.CONTENT_PUBLIC_READ,
+  PERMISSIONS.DASHBOARD_GUEST_VIEW,
+  PERMISSIONS.MEMBERSHIP_APPLY,
+  PERMISSIONS.TRAINING_READ,
+  PERMISSIONS.LATBER_READ,
+  PERMISSIONS.COMPETITIONS_READ,
+  PERMISSIONS.SCORING_RULES_READ,
+  PERMISSIONS.SCORING_SESSION_CREATE_OWN,
+  PERMISSIONS.SCORING_SESSION_READ_OWN,
+  PERMISSIONS.SCORING_SESSION_UPDATE_OWN,
+  PERMISSIONS.SHOP_CATALOG_READ,
+  PERMISSIONS.SHOP_CART_MANAGE,
+  PERMISSIONS.SHOP_CHECKOUT_CREATE,
+  PERMISSIONS.SHOP_ORDERS_READ_OWN,
+]);
 
 export const ROLE_PERMISSION_MAP = Object.freeze({
   [ROLES.SUPER_ADMIN]: new Set(ALL_PERMISSION_VALUES),
@@ -69,8 +89,7 @@ export const ROLE_PERMISSION_MAP = Object.freeze({
 });
 
 /**
- * Memeriksa apakah suatu role memiliki satu permission tertentu.
- * Super Admin tidak pernah dibatasi oleh permission role lain.
+ * Memeriksa apakah suatu role (status anonim/dasar) memiliki permission tertentu.
  * @param {string|null|undefined} role
  * @param {string} permission
  * @returns {boolean}
@@ -82,6 +101,31 @@ export function hasPermission(role, permission) {
   return permissionSet ? permissionSet.has(permission) : false;
 }
 
+function isActorAuthenticated(actor) {
+  if (!actor || !actor.userId) return false;
+  if (typeof actor.isAuthenticated === "boolean") return actor.isAuthenticated;
+  return actor.role !== ROLES.GUEST;
+}
+
+/**
+ * Memeriksa permission aktor secara kontekstual (membedakan pengunjung anonim vs Tamu Terdaftar).
+ * @param {object|null|undefined} actor
+ * @param {string} permission
+ * @returns {boolean}
+ */
+export function hasActorPermission(actor, permission) {
+  if (!permission) return false;
+  if (!isActorAuthenticated(actor)) {
+    return hasPermission(ROLES.GUEST, permission);
+  }
+  if (actor.status && actor.status !== "active") return false;
+  if (actor.role === ROLES.SUPER_ADMIN) return true;
+  if (actor.role === ROLES.GUEST) {
+    return REGISTERED_GUEST_PERMISSIONS.has(permission);
+  }
+  return hasPermission(actor.role, permission);
+}
+
 /**
  * Memeriksa apakah role memiliki minimal satu permission dalam daftar.
  * @param {string|null|undefined} role
@@ -91,6 +135,17 @@ export function hasPermission(role, permission) {
 export function hasAnyPermission(role, permissions) {
   if (!Array.isArray(permissions) || permissions.length === 0) return false;
   return permissions.some((permission) => hasPermission(role, permission));
+}
+
+/**
+ * Memeriksa apakah aktor memiliki minimal satu permission dalam daftar.
+ * @param {object|null|undefined} actor
+ * @param {string[]} permissions
+ * @returns {boolean}
+ */
+export function hasAnyActorPermission(actor, permissions) {
+  if (!Array.isArray(permissions) || permissions.length === 0) return false;
+  return permissions.some((permission) => hasActorPermission(actor, permission));
 }
 
 /**

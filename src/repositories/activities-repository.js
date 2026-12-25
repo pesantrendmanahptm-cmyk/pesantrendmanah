@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { PERMISSIONS } from "@/lib/permissions/constants";
+import { PERMISSIONS, ROLES } from "@/lib/permissions/constants";
 import { assertPermission } from "@/lib/permissions/guard";
 import { getDummyStore } from "@/lib/store/dummy-store";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -8,35 +8,45 @@ import { mapTrainingRow } from "@/lib/supabase/mappers";
 
 export async function listTrainingSessions(actor) {
   assertPermission(actor, PERMISSIONS.TRAINING_READ);
+  const isGuestViewer = actor.role === ROLES.GUEST;
 
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
+    const selectCols = isGuestViewer
+      ? "id, title, description, session_type, discipline, session_date, start_time, end_time, location, coach_id, max_participants, status"
+      : "*, coach:coach_profiles(id, profile:profiles(full_name)), participants:training_participants(athlete_id, attendance_status, athlete:athlete_profiles(full_name, member_code, primary_discipline))";
+
     const { data, error } = await supabase
       .from("training_sessions")
-      .select(
-        "*, coach:coach_profiles(id, profile:profiles(full_name)), participants:training_participants(athlete_id, attendance_status, athlete:athlete_profiles(full_name, member_code, primary_discipline))"
-      )
+      .select(selectCols)
       .order("session_date", { ascending: true });
     if (error) throw new Error(error.message);
-    return (data || []).map(mapTrainingRow);
+    return (data || []).map((row) =>
+      mapTrainingRow(isGuestViewer ? { ...row, participants: [] } : row)
+    );
   }
 
   const store = getDummyStore();
   return store.trainingSessions
     .map((session) => {
-      const coach = store.coaches.find((c) => c.id === session.coachId);
-      const participants = session.participants.map((p) => {
-        const ath = store.athletes.find((a) => a.id === p.athleteId);
-        return {
-          ...p,
-          athleteName: ath?.fullName || "Atlet",
-          memberCode: ath?.memberCode || "-",
-          discipline: ath?.primaryDiscipline || "-",
-        };
-      });
+      const coach = isGuestViewer
+        ? null
+        : store.coaches.find((c) => c.id === session.coachId);
+      const participants = isGuestViewer
+        ? []
+        : session.participants.map((p) => {
+            const ath = store.athletes.find((a) => a.id === p.athleteId);
+            return {
+              ...p,
+              athleteName: ath?.fullName || "Atlet",
+              memberCode: ath?.memberCode || "-",
+              discipline: ath?.primaryDiscipline || "-",
+            };
+          });
       return {
         ...session,
-        coachName: coach?.fullName || "Belum ditentukan",
+        notes: isGuestViewer ? "" : session.notes,
+        coachName: coach?.fullName || "Pelatih PesanTrendManah",
         participants,
       };
     })
@@ -197,14 +207,17 @@ export async function deleteTrainingSession(actor, sessionId) {
 
 export async function listLatberEvents(actor) {
   assertPermission(actor, PERMISSIONS.LATBER_READ);
+  const isGuestViewer = actor.role === ROLES.GUEST;
 
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
+    const selectCols = isGuestViewer
+      ? "id, title, description, event_date, start_time, end_time, location, discipline, distance_meters, status"
+      : "*, organizer:coach_profiles(id, profile:profiles(full_name)), participants:latber_participants(athlete_id, total_score, rank, athlete:athlete_profiles(full_name, primary_discipline))";
+
     const { data, error } = await supabase
       .from("latber_events")
-      .select(
-        "*, organizer:coach_profiles(id, profile:profiles(full_name)), participants:latber_participants(athlete_id, total_score, rank, athlete:athlete_profiles(full_name, primary_discipline))"
-      )
+      .select(selectCols)
       .order("event_date", { ascending: false });
     if (error) throw new Error(error.message);
 
@@ -218,30 +231,41 @@ export async function listLatberEvents(actor) {
       location: ev.location,
       discipline: ev.discipline,
       distanceMeters: ev.distance_meters,
-      organizerCoachId: ev.organizer_coach_id,
+      organizerCoachId: ev.organizer_coach_id || null,
       organizerName: ev.organizer?.profile?.full_name || "Tim Pelatih",
       status: ev.status,
-      notes: ev.notes,
-      participants: (ev.participants || []).map((p) => ({
-        athleteId: p.athlete_id,
-        totalScore: p.total_score,
-        rank: p.rank,
-        athleteName: p.athlete?.full_name || "Atlet",
-        discipline: p.athlete?.primary_discipline || "-",
-      })),
+      notes: isGuestViewer ? "" : ev.notes,
+      participants: isGuestViewer
+        ? []
+        : (ev.participants || []).map((p) => ({
+            athleteId: p.athlete_id,
+            totalScore: p.total_score,
+            rank: p.rank,
+            athleteName: p.athlete?.full_name || "Atlet",
+            discipline: p.athlete?.primary_discipline || "-",
+          })),
     }));
   }
 
   const store = getDummyStore();
   return store.latberEvents.map((ev) => {
-    const coach = store.coaches.find((c) => c.id === ev.organizerCoachId);
+    const coach = isGuestViewer
+      ? null
+      : store.coaches.find((c) => c.id === ev.organizerCoachId);
     return {
       ...ev,
+      notes: isGuestViewer ? "" : ev.notes,
       organizerName: coach?.fullName || "Tim Pelatih",
-      participants: ev.participants.map((p) => {
-        const ath = store.athletes.find((a) => a.id === p.athleteId);
-        return { ...p, athleteName: ath?.fullName || "Atlet", discipline: ath?.primaryDiscipline || "-" };
-      }),
+      participants: isGuestViewer
+        ? []
+        : ev.participants.map((p) => {
+            const ath = store.athletes.find((a) => a.id === p.athleteId);
+            return {
+              ...p,
+              athleteName: ath?.fullName || "Atlet",
+              discipline: ath?.primaryDiscipline || "-",
+            };
+          }),
     };
   });
 }
@@ -307,14 +331,17 @@ export async function createLatberEvent(actor, payload) {
 
 export async function listCompetitions(actor) {
   assertPermission(actor, PERMISSIONS.COMPETITIONS_READ);
+  const isGuestViewer = actor.role === ROLES.GUEST;
 
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
+    const selectCols = isGuestViewer
+      ? "id, title, slug, description, level, discipline, start_date, end_date, registration_deadline, location, rules_summary, status"
+      : "*, participants:competition_participants(*, athlete:athlete_profiles(full_name, member_code))";
+
     const { data, error } = await supabase
       .from("competitions")
-      .select(
-        "*, participants:competition_participants(*, athlete:athlete_profiles(full_name, member_code))"
-      )
+      .select(selectCols)
       .order("start_date", { ascending: false });
     if (error) throw new Error(error.message);
 
@@ -331,38 +358,42 @@ export async function listCompetitions(actor) {
       location: comp.location,
       rulesSummary: comp.rules_summary,
       status: comp.status,
-      participants: [...(comp.participants || [])]
-        .sort((a, b) => (b.final_score || 0) - (a.final_score || 0))
-        .map((p, idx) => ({
-          athleteId: p.athlete_id,
-          categoryName: p.category_name,
-          division: p.division,
-          distanceMeters: p.distance_meters,
-          targetNumber: p.target_number,
-          finalScore: p.final_score,
-          xCount: p.x_count,
-          tenCount: p.ten_count,
-          rank: idx + 1,
-          athleteName: p.athlete?.full_name || "Atlet",
-          memberCode: p.athlete?.member_code || "-",
-        })),
+      participants: isGuestViewer
+        ? []
+        : [...(comp.participants || [])]
+            .sort((a, b) => (b.final_score || 0) - (a.final_score || 0))
+            .map((p, idx) => ({
+              athleteId: p.athlete_id,
+              categoryName: p.category_name,
+              division: p.division,
+              distanceMeters: p.distance_meters,
+              targetNumber: p.target_number,
+              finalScore: p.final_score,
+              xCount: p.x_count,
+              tenCount: p.ten_count,
+              rank: idx + 1,
+              athleteName: p.athlete?.full_name || "Atlet",
+              memberCode: p.athlete?.member_code || "-",
+            })),
     }));
   }
 
   const store = getDummyStore();
   return store.competitions.map((comp) => ({
     ...comp,
-    participants: [...comp.participants]
-      .sort((a, b) => (b.finalScore || 0) - (a.finalScore || 0))
-      .map((p, idx) => {
-        const ath = store.athletes.find((a) => a.id === p.athleteId);
-        return {
-          ...p,
-          rank: idx + 1,
-          athleteName: ath?.fullName || "Atlet",
-          memberCode: ath?.memberCode || "-",
-        };
-      }),
+    participants: isGuestViewer
+      ? []
+      : [...comp.participants]
+          .sort((a, b) => (b.finalScore || 0) - (a.finalScore || 0))
+          .map((p, idx) => {
+            const ath = store.athletes.find((a) => a.id === p.athleteId);
+            return {
+              ...p,
+              rank: idx + 1,
+              athleteName: ath?.fullName || "Atlet",
+              memberCode: ath?.memberCode || "-",
+            };
+          }),
   }));
 }
 
@@ -440,6 +471,7 @@ export async function listClubContents(actor) {
         slug: c.slug,
         summary: c.summary,
         body: c.body,
+        metadata: c.metadata || {},
         status: c.status,
         publishedAt: c.published_at,
       })),
@@ -478,15 +510,19 @@ export async function upsertClubContent(actor, payload) {
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
     if (payload.id) {
+      const updateFields = {
+        title: payload.title,
+        summary: payload.summary,
+        body: payload.body,
+        status: payload.status,
+        published_at: payload.status === "published" ? new Date().toISOString() : null,
+      };
+      if (payload.metadata !== undefined) {
+        updateFields.metadata = payload.metadata || {};
+      }
       const { data, error } = await supabase
         .from("club_contents")
-        .update({
-          title: payload.title,
-          summary: payload.summary,
-          body: payload.body,
-          status: payload.status,
-          published_at: payload.status === "published" ? new Date().toISOString() : null,
-        })
+        .update(updateFields)
         .eq("id", payload.id)
         .select("*")
         .single();
@@ -498,6 +534,7 @@ export async function upsertClubContent(actor, payload) {
         slug: data.slug,
         summary: data.summary,
         body: data.body,
+        metadata: data.metadata || {},
         status: data.status,
         publishedAt: data.published_at,
       };
@@ -513,6 +550,7 @@ export async function upsertClubContent(actor, payload) {
           `${payload.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString(36)}`,
         summary: payload.summary || "",
         body: payload.body || "",
+        metadata: payload.metadata || {},
         status: payload.status || "draft",
         published_at: payload.status === "published" ? new Date().toISOString() : null,
         author_id: actor.userId,
@@ -527,6 +565,7 @@ export async function upsertClubContent(actor, payload) {
       slug: data.slug,
       summary: data.summary,
       body: data.body,
+      metadata: data.metadata || {},
       status: data.status,
       publishedAt: data.published_at,
     };
@@ -540,6 +579,7 @@ export async function upsertClubContent(actor, payload) {
       title: payload.title ?? existing.title,
       summary: payload.summary ?? existing.summary,
       body: payload.body ?? existing.body,
+      metadata: payload.metadata !== undefined ? payload.metadata || {} : existing.metadata || {},
       status: payload.status ?? existing.status,
       publishedAt:
         payload.status === "published" && !existing.publishedAt
@@ -558,6 +598,7 @@ export async function upsertClubContent(actor, payload) {
       `${payload.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString(36)}`,
     summary: payload.summary || "",
     body: payload.body || "",
+    metadata: payload.metadata || {},
     status: payload.status || "draft",
     publishedAt: payload.status === "published" ? new Date().toISOString().slice(0, 10) : null,
   };

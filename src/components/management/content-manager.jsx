@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Edit3, Plus } from "lucide-react";
+import { CLUB_INFO } from "@/lib/config/club";
 import { PERMISSIONS } from "@/lib/permissions/constants";
 import { hasPermission } from "@/lib/permissions/matrix";
 import { formatStatusLabelID } from "@/lib/utils/formatters";
@@ -26,6 +27,12 @@ const EMPTY_FORM = {
   summary: "",
   body: "",
   status: "published",
+  metadata: {
+    whatsappNumber: CLUB_INFO.whatsappNumber,
+    instagramUrl: CLUB_INFO.instagramUrl,
+    youtubeUrl: CLUB_INFO.youtubeUrl,
+    tiktokUrl: CLUB_INFO.tiktokUrl,
+  },
 };
 
 export function ContentManagerClient({ actor, initialContents }) {
@@ -50,6 +57,12 @@ export function ContentManagerClient({ actor, initialContents }) {
       summary: item.summary || "",
       body: item.body || "",
       status: item.status || "published",
+      metadata: {
+        whatsappNumber: item.metadata?.whatsappNumber || CLUB_INFO.whatsappNumber,
+        instagramUrl: item.metadata?.instagramUrl || CLUB_INFO.instagramUrl,
+        youtubeUrl: item.metadata?.youtubeUrl || CLUB_INFO.youtubeUrl,
+        tiktokUrl: item.metadata?.tiktokUrl || CLUB_INFO.tiktokUrl,
+      },
     });
     setShowForm(true);
   }
@@ -190,6 +203,73 @@ export function ContentManagerClient({ actor, initialContents }) {
             value={form.body}
             onChange={(e) => setForm({ ...form, body: e.target.value })}
           />
+          {form.contentType === "contact" && (
+            <div className="grid grid-cols-1 gap-3 rounded-[12px] border border-[#e7e6e0] bg-[#f6f5f2] p-3.5 sm:col-span-2 sm:grid-cols-2">
+              <p className="text-[12px] font-extrabold text-[#1d221e] sm:col-span-2">
+                Pengaturan WhatsApp & Media Sosial (Tampil di Footer & Pendaftaran)
+              </p>
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-[#62675d]">
+                  Nomor WhatsApp Admin
+                </label>
+                <Input
+                  placeholder="0895632343447"
+                  value={form.metadata?.whatsappNumber || ""}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      metadata: { ...(form.metadata || {}), whatsappNumber: e.target.value },
+                    })
+                  }
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-[#62675d]">
+                  Link Instagram
+                </label>
+                <Input
+                  placeholder="https://www.instagram.com/..."
+                  value={form.metadata?.instagramUrl || ""}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      metadata: { ...(form.metadata || {}), instagramUrl: e.target.value },
+                    })
+                  }
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-[#62675d]">
+                  Link YouTube
+                </label>
+                <Input
+                  placeholder="https://youtube.com/..."
+                  value={form.metadata?.youtubeUrl || ""}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      metadata: { ...(form.metadata || {}), youtubeUrl: e.target.value },
+                    })
+                  }
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-[#62675d]">
+                  Link TikTok
+                </label>
+                <Input
+                  placeholder="https://www.tiktok.com/..."
+                  value={form.metadata?.tiktokUrl || ""}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      metadata: { ...(form.metadata || {}), tiktokUrl: e.target.value },
+                    })
+                  }
+                />
+              </div>
+            </div>
+          )}
           <div className="flex gap-2 sm:col-span-2">
             <Button type="submit" disabled={saving}>
               {saving ? "Menyimpan..." : form.id ? "Simpan Perubahan" : "Simpan Konten"}

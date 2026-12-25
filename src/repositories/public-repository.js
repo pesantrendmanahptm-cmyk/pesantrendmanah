@@ -85,6 +85,7 @@ export async function getPublicHomeData() {
         slug: c.slug,
         summary: c.summary,
         body: c.body,
+        metadata: c.metadata || {},
         publishedAt: c.published_at,
       }));
 
@@ -121,7 +122,12 @@ export async function getPublicHomeData() {
     }));
 
   const verifiedSessions = store.scoringSessions
-    .filter((s) => s.status === "verified" || s.status === "completed")
+    .filter(
+      (s) =>
+        s.athleteId &&
+        s.accountScope !== "guest_trial" &&
+        (s.status === "verified" || s.status === "completed")
+    )
     .sort((a, b) => b.totalScore - a.totalScore);
 
   const seenAthletes = new Set();

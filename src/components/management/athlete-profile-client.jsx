@@ -22,6 +22,8 @@ export function AthleteProfileClient({ actor, detail, coaches }) {
     address: athlete.address || "",
     gender: athlete.gender || "male",
     dateOfBirth: athlete.dateOfBirth || "",
+    ageYears: athlete.ageYears ?? "",
+    schoolOrigin: athlete.schoolOrigin || "",
     primaryDiscipline: athlete.primaryDiscipline || DEFAULT_ARCHERY_DISCIPLINE,
     membershipStatus: athlete.membershipStatus || "active",
     coachId: athlete.coachId || "",
@@ -41,6 +43,8 @@ export function AthleteProfileClient({ actor, detail, coaches }) {
             address: form.address || null,
             gender: form.gender || null,
             dateOfBirth: form.dateOfBirth || null,
+            ageYears: form.ageYears === "" ? null : Number(form.ageYears),
+            schoolOrigin: form.schoolOrigin || null,
             primaryDiscipline: form.primaryDiscipline,
           }
         : {
@@ -50,6 +54,8 @@ export function AthleteProfileClient({ actor, detail, coaches }) {
             address: form.address || null,
             gender: form.gender || null,
             dateOfBirth: form.dateOfBirth || null,
+            ageYears: form.ageYears === "" ? null : Number(form.ageYears),
+            schoolOrigin: form.schoolOrigin || null,
             primaryDiscipline: form.primaryDiscipline,
             membershipStatus: form.membershipStatus,
             coachId: form.coachId || null,
@@ -180,7 +186,7 @@ export function AthleteProfileClient({ actor, detail, coaches }) {
               <option value="female">Perempuan</option>
             </Select>
           </div>
-          <div className={actor.role === ROLES.MEMBER ? "" : ""}>
+          <div>
             <label htmlFor="ath-address" className="mb-1 block text-[11px] font-extrabold">
               Alamat
             </label>
@@ -188,6 +194,29 @@ export function AthleteProfileClient({ actor, detail, coaches }) {
               id="ath-address"
               value={form.address}
               onChange={(e) => setForm({ ...form, address: e.target.value })}
+            />
+          </div>
+          <div>
+            <label htmlFor="ath-school" className="mb-1 block text-[11px] font-extrabold">
+              Asal Sekolah / Instansi
+            </label>
+            <Input
+              id="ath-school"
+              value={form.schoolOrigin}
+              onChange={(e) => setForm({ ...form, schoolOrigin: e.target.value })}
+            />
+          </div>
+          <div>
+            <label htmlFor="ath-age" className="mb-1 block text-[11px] font-extrabold">
+              Usia (Tahun)
+            </label>
+            <Input
+              id="ath-age"
+              type="number"
+              min={4}
+              max={100}
+              value={form.ageYears}
+              onChange={(e) => setForm({ ...form, ageYears: e.target.value })}
             />
           </div>
           {actor.role !== ROLES.MEMBER && (
@@ -255,6 +284,20 @@ export function AthleteProfileClient({ actor, detail, coaches }) {
             <div className="flex justify-between">
               <dt className="text-[#62675d]">Tanggal Lahir</dt>
               <dd className="font-bold">{formatDateID(athlete.dateOfBirth)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-[#62675d]">Usia</dt>
+              <dd className="font-bold">
+                {athlete.ageYears ? `${athlete.ageYears} tahun` : "-"}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-[#62675d]">Asal Sekolah</dt>
+              <dd className="text-right font-bold">{athlete.schoolOrigin || "-"}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-[#62675d]">Alamat</dt>
+              <dd className="text-right font-bold">{athlete.address || "-"}</dd>
             </div>
             <div className="flex justify-between">
               <dt className="text-[#62675d]">Bergabung</dt>

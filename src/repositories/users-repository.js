@@ -114,6 +114,20 @@ function syncDummyRoleTables(store, user) {
     return;
   }
 
+  if (user.primaryRole === ROLES.GUEST) {
+    store.coaches.forEach((c) => {
+      if (c.profileId === user.id) c.status = "inactive";
+    });
+    store.athletes = store.athletes.filter(
+      (ath) =>
+        ath.profileId !== user.id ||
+        store.scoringSessions.some((s) => s.athleteId === ath.id) ||
+        store.trainingSessions.some((t) => t.participants.some((p) => p.athleteId === ath.id)) ||
+        store.competitions.some((c) => c.participants.some((p) => p.athleteId === ath.id))
+    );
+    return;
+  }
+
   if (user.primaryRole === ROLES.MEMBER) {
     store.coaches.forEach((c) => {
       if (c.profileId === user.id) c.status = "inactive";
@@ -629,6 +643,8 @@ export async function createAthleteForActor(actor, payload) {
         phone: payload.phone || null,
         email: payload.email || null,
         address: payload.address || null,
+        age_years: payload.ageYears ? Number(payload.ageYears) : null,
+        school_origin: payload.schoolOrigin || null,
         join_date: payload.joinDate || new Date().toISOString().slice(0, 10),
         membership_status: payload.membershipStatus || "active",
         primary_discipline: payload.primaryDiscipline || "Barebow Standart",
@@ -668,6 +684,8 @@ export async function createAthleteForActor(actor, payload) {
     phone: payload.phone || null,
     email: payload.email || null,
     address: payload.address || null,
+    ageYears: payload.ageYears ? Number(payload.ageYears) : null,
+    schoolOrigin: payload.schoolOrigin || null,
     joinDate: payload.joinDate || new Date().toISOString().slice(0, 10),
     membershipStatus: payload.membershipStatus || "active",
     primaryDiscipline: payload.primaryDiscipline || "Barebow Standart",
@@ -733,6 +751,12 @@ export async function updateAthleteForActor(actor, athleteId, payload) {
             address: payload.address !== undefined ? payload.address || null : ath.address,
             date_of_birth:
               payload.dateOfBirth !== undefined ? payload.dateOfBirth || null : ath.date_of_birth,
+            age_years:
+              payload.ageYears !== undefined ? payload.ageYears || null : ath.age_years,
+            school_origin:
+              payload.schoolOrigin !== undefined
+                ? payload.schoolOrigin || null
+                : ath.school_origin,
             gender: payload.gender !== undefined ? payload.gender || null : ath.gender,
             primary_discipline: payload.primaryDiscipline ?? ath.primary_discipline,
           }
@@ -741,6 +765,12 @@ export async function updateAthleteForActor(actor, athleteId, payload) {
             gender: payload.gender !== undefined ? payload.gender || null : ath.gender,
             date_of_birth:
               payload.dateOfBirth !== undefined ? payload.dateOfBirth || null : ath.date_of_birth,
+            age_years:
+              payload.ageYears !== undefined ? payload.ageYears || null : ath.age_years,
+            school_origin:
+              payload.schoolOrigin !== undefined
+                ? payload.schoolOrigin || null
+                : ath.school_origin,
             phone: payload.phone !== undefined ? payload.phone || null : ath.phone,
             email: payload.email !== undefined ? payload.email || null : ath.email,
             address: payload.address !== undefined ? payload.address || null : ath.address,
@@ -779,6 +809,8 @@ export async function updateAthleteForActor(actor, athleteId, payload) {
     if (payload.phone !== undefined) ath.phone = payload.phone;
     if (payload.address !== undefined) ath.address = payload.address;
     if (payload.dateOfBirth !== undefined) ath.dateOfBirth = payload.dateOfBirth;
+    if (payload.ageYears !== undefined) ath.ageYears = payload.ageYears;
+    if (payload.schoolOrigin !== undefined) ath.schoolOrigin = payload.schoolOrigin;
     if (payload.gender !== undefined) ath.gender = payload.gender;
     if (payload.primaryDiscipline) ath.primaryDiscipline = payload.primaryDiscipline;
     return ath;
@@ -788,6 +820,8 @@ export async function updateAthleteForActor(actor, athleteId, payload) {
     fullName: payload.fullName ?? ath.fullName,
     gender: payload.gender ?? ath.gender,
     dateOfBirth: payload.dateOfBirth ?? ath.dateOfBirth,
+    ageYears: payload.ageYears ?? ath.ageYears,
+    schoolOrigin: payload.schoolOrigin ?? ath.schoolOrigin,
     phone: payload.phone ?? ath.phone,
     email: payload.email ?? ath.email,
     address: payload.address ?? ath.address,

@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
 import { getCurrentActor } from "@/lib/auth/session";
 import { getDashboardPathForRole } from "@/lib/permissions/guard";
-import { ROLES } from "@/lib/permissions/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -13,10 +12,9 @@ export const metadata = {
 
 export default async function UnauthorizedPage() {
   const actor = await getCurrentActor();
-  const backHref =
-    actor.isAuthenticated && actor.role !== ROLES.GUEST
-      ? getDashboardPathForRole(actor.role)
-      : "/";
+  const backHref = actor.isAuthenticated
+    ? getDashboardPathForRole(actor.role, true)
+    : "/";
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#f6f5f2] px-4 py-12">

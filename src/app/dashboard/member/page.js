@@ -77,7 +77,10 @@ export default async function MemberDashboardPage() {
             </div>
             <p className="text-[32px] font-extrabold text-[#1d221e]">{data.kpis.latestScore}</p>
             <p className="text-[11px] font-bold text-[#62675d]">
-              {data.kpis.totalSessions} total sesi
+              {data.kpis.totalSessions} sesi resmi
+              {data.kpis.guestTrialCount > 0
+                ? ` (+${data.kpis.guestTrialCount} masa Tamu)`
+                : ""}
             </p>
           </div>
 
@@ -175,9 +178,16 @@ export default async function MemberDashboardPage() {
                     className="flex items-center justify-between rounded-[10px] bg-[#f6f5f2] px-3 py-2.5"
                   >
                     <div>
-                      <p className="text-[13px] font-bold text-[#1d221e]">{ses.discipline}</p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="text-[13px] font-bold text-[#1d221e]">
+                          {ses.sessionTitle || ses.discipline}
+                        </p>
+                        {ses.accountScope === "guest_trial" && (
+                          <Badge variant="default">Masa Tamu</Badge>
+                        )}
+                      </div>
                       <p className="text-[11px] text-[#62675d]">
-                        {formatDateID(ses.sessionDate)} · {ses.distanceMeters}m
+                        {formatDateID(ses.sessionDate)} · {ses.discipline} · {ses.distanceMeters}m
                       </p>
                     </div>
                     <span className="text-[14px] font-extrabold text-[#1d221e]">

@@ -54,7 +54,7 @@ export async function authenticateUser({ email, password }) {
         fullName: profile.full_name,
         role: profile.primary_role,
       },
-      redirectTo: getDashboardPathForRole(profile.primary_role),
+      redirectTo: getDashboardPathForRole(profile.primary_role, true),
       devToken: null,
     };
   }
@@ -93,19 +93,19 @@ export async function authenticateUser({ email, password }) {
       fullName: user.fullName,
       role: user.primaryRole,
     },
-    redirectTo: getDashboardPathForRole(user.primaryRole),
+    redirectTo: getDashboardPathForRole(user.primaryRole, true),
     devToken: signDevSessionToken(user.id),
   };
 }
 
 /**
- * Registrasi akun Anggota baru (role selalu dipaksa 'member' di sisi server).
+ * Registrasi publik akun Tamu baru (role selalu dipaksa 'guest' di sisi server).
+ * Untuk menjadi Anggota klub resmi, Tamu perlu mengajukan pendaftaran & diverifikasi Super Admin.
  */
-export async function registerMember({
+export async function registerGuest({
   fullName,
   email,
   phone = "",
-  primaryDiscipline = "Barebow Standart",
   password,
 }) {
   const cleanEmail = String(email || "").trim().toLowerCase();
@@ -120,12 +120,11 @@ export async function registerMember({
         password,
         email_confirm: true,
         app_metadata: {
-          initial_role: ROLES.MEMBER,
+          initial_role: ROLES.GUEST,
         },
         user_metadata: {
           full_name: fullName,
           phone,
-          primary_discipline: primaryDiscipline,
         },
       });
 
@@ -161,10 +160,10 @@ export async function registerMember({
           id: created.user.id,
           email: created.user.email,
           fullName,
-          role: ROLES.MEMBER,
+          role: ROLES.GUEST,
         },
         requiresEmailConfirmation: false,
-        redirectTo: "/",
+        redirectTo: "/dashboard/guest",
         devToken: null,
       };
     }
@@ -176,7 +175,6 @@ export async function registerMember({
         data: {
           full_name: fullName,
           phone,
-          primary_discipline: primaryDiscipline,
         },
       },
     });
@@ -204,11 +202,11 @@ export async function registerMember({
             id: data.user.id,
             email: data.user.email,
             fullName,
-            role: ROLES.MEMBER,
+            role: ROLES.GUEST,
           }
         : null,
       requiresEmailConfirmation: false,
-      redirectTo: "/",
+      redirectTo: "/dashboard/guest",
       devToken: null,
     };
   }
@@ -230,9 +228,7 @@ export async function registerMember({
     };
   }
 
-  const userId = `user-member-${crypto.randomUUID().slice(0, 8)}`;
-  const athleteId = `ath-${crypto.randomUUID().slice(0, 8)}`;
-  const memberNum = String(store.athletes.length + 1).padStart(3, "0");
+  const userId = `user-guest-${crypto.randomUUID().slice(0, 8)}`;
 
   const newUser = {
     id: userId,
@@ -240,38 +236,13 @@ export async function registerMember({
     fullName,
     phone: phone || null,
     avatarUrl: null,
-    primaryRole: ROLES.MEMBER,
+    primaryRole: ROLES.GUEST,
     status: "active",
     passwordHash: hashPasswordLocal(password),
     createdAt: new Date().toISOString(),
   };
 
-  const newAthlete = {
-    id: athleteId,
-    profileId: userId,
-    memberCode: `PTM-2026-${memberNum}`,
-    fullName,
-    gender: null,
-    dateOfBirth: null,
-    phone: phone || null,
-    email: cleanEmail,
-    address: null,
-    joinDate: new Date().toISOString().slice(0, 10),
-    membershipStatus: "active",
-    primaryDiscipline,
-    coachId: "coach-1",
-    notes: "Anggota baru terdaftar via portal PesanTrendManah.",
-  };
-
   store.users.push(newUser);
-  store.athletes.push(newAthlete);
-  store.coachAthletes.push({
-    id: `ca-${crypto.randomUUID().slice(0, 8)}`,
-    coachId: "coach-1",
-    athleteId,
-    isPrimary: true,
-    status: "active",
-  });
 
   return {
     ok: true,
@@ -282,7 +253,9 @@ export async function registerMember({
       role: newUser.primaryRole,
     },
     requiresEmailConfirmation: false,
-    redirectTo: "/",
+    redirectTo: "/dashboard/guest",
     devToken: signDevSessionToken(newUser.id),
   };
 }
+
+export const registerMember = registerGuest;

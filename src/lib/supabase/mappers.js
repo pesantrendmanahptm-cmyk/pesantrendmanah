@@ -80,6 +80,9 @@ export function mapAthleteRow(row) {
     avatarUrl: row.avatar_url,
     gender: row.gender,
     dateOfBirth: row.date_of_birth,
+    ageYears: row.age_years ?? null,
+    schoolOrigin: row.school_origin ?? null,
+    registrationPackageId: row.registration_package_id ?? null,
     phone: row.phone,
     email: row.email,
     address: row.address,
@@ -233,6 +236,7 @@ export function mapScoringSessionRow(row) {
       ruleObj?.name ||
       `${row.discipline || "Panahan"} · ${row.distance_meters || 30}m`,
     scoringMode,
+    accountScope: row.account_scope || "club",
     athleteId: row.athlete_id,
     athleteName: row.athlete?.full_name || participants[0]?.participantName || "Atlet",
     memberCode: row.athlete?.member_code || "-",

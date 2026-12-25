@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { CLUB_INFO } from "@/lib/config/club";
+import { CLUB_INFO, resolveClubContactSocial } from "@/lib/config/club";
 import { formatIDR, formatMonthYearID } from "@/lib/utils/formatters";
 import { getDashboardPathForRole } from "@/lib/permissions/guard";
 import { ROLES } from "@/lib/permissions/constants";
@@ -8,12 +8,13 @@ import { PublicMobileNav } from "./public-mobile-nav";
 
 /**
  * Halaman Beranda Publik (`01 · Beranda Publik` dari Figma node 7:2).
- * Mendukung akses Guest secara aman tanpa membuka data privat anggota atau transaksi.
+ * Mendukung akses pengunjung anonim maupun Tamu Terdaftar secara aman tanpa membocorkan PII.
  */
 export function PublicHomeView({ actor, data }) {
-  const isAuthenticated = actor?.isAuthenticated && actor.role !== ROLES.GUEST;
-  const dashboardHref = getDashboardPathForRole(actor?.role);
+  const isAuthenticated = Boolean(actor?.isAuthenticated);
+  const dashboardHref = getDashboardPathForRole(actor?.role, isAuthenticated);
   const currentMonthYear = formatMonthYearID();
+  const contactSocial = resolveClubContactSocial(data.contents);
 
   const programs = [
     {
@@ -34,7 +35,6 @@ export function PublicHomeView({ actor, data }) {
   ];
 
   const clubProfile = data.contents?.find((c) => c.contentType === "club_profile");
-  const contactInfo = data.contents?.find((c) => c.contentType === "contact");
   const achievement = data.contents?.find((c) => c.contentType === "achievement");
 
   return (
@@ -92,7 +92,7 @@ export function PublicHomeView({ actor, data }) {
                 href={dashboardHref}
                 className="inline-flex h-[42px] items-center justify-center rounded-[10px] bg-[#ffda42] px-[16px] text-[13px] font-extrabold text-[#1d221e] hover:bg-[#ffd11a] sm:h-[44px]"
               >
-                Dasbor Saya
+                {actor?.role === ROLES.GUEST ? "Dasbor Tamu" : "Dasbor Saya"}
               </Link>
             ) : (
               <Link
@@ -156,7 +156,7 @@ export function PublicHomeView({ actor, data }) {
                     href="/register"
                     className="inline-flex h-[44px] items-center justify-center rounded-[10px] bg-[#ffda42] px-[16px] text-[13px] font-bold text-[#1d221e] hover:bg-[#ffd11a]"
                   >
-                    Daftar Anggota ↗
+                    Daftar Sebagai Tamu ↗
                   </Link>
                   <Link
                     href="/login"
@@ -409,25 +409,104 @@ export function PublicHomeView({ actor, data }) {
           <div className="rounded-[16px] border border-[#e7e6e0] bg-[#ffffff] p-4">
             <p className="text-[10px] font-extrabold uppercase text-[#b54814]">KONTAK & LAPANGAN</p>
             <h3 className="mt-1 text-[16px] font-extrabold text-[#1d221e]">
-              {contactInfo?.title || `Sekretariat ${CLUB_INFO.name}`}
+              {contactSocial.title}
             </h3>
             <p className="mt-1.5 text-[12px] font-medium leading-[18px] text-[#62675d]">
-              {contactInfo?.body || CLUB_INFO.address}
+              {contactSocial.address}
             </p>
+            <a
+              href={contactSocial.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2.5 inline-flex items-center gap-1.5 text-[12px] font-extrabold text-[#226247] hover:underline"
+            >
+              WhatsApp Admin: {contactSocial.whatsappNumber} →
+            </a>
           </div>
         </section>
       </main>
 
-      {/* Footer Klub (Figma 7:8) */}
+      {/* Footer Klub (Figma 7:8) + Tautan Media Sosial & WhatsApp */}
       <footer className="bg-[#222923]">
-        <div className="mx-auto flex min-h-[86px] max-w-[1440px] flex-col items-center justify-between gap-2 px-4 py-4 sm:flex-row sm:px-8 lg:px-[80px]">
-          <div className="flex items-center gap-[10px]">
-            <Image src="/icons/figma/target-yellow.svg" alt="" width={20} height={20} />
-            <span className="text-[17px] font-extrabold text-white">PesanTrendManah</span>
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-5 px-4 py-6 sm:px-8 lg:px-[80px]">
+          <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-5 md:flex-row md:items-center">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-[10px]">
+                <Image src="/icons/figma/target-yellow.svg" alt="" width={20} height={20} />
+                <span className="text-[17px] font-extrabold text-white">PesanTrendManah</span>
+              </div>
+              <p className="max-w-[460px] text-[12px] font-medium leading-relaxed text-[#d6ddd4]">
+                {CLUB_INFO.address}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              {contactSocial.instagramUrl && (
+                <a
+                  href={contactSocial.instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram PesanTrendManah"
+                  className="inline-flex h-[38px] items-center gap-2 rounded-[10px] border border-white/15 bg-white/5 px-3 text-[12px] font-bold text-white transition-colors hover:border-[#ffda42] hover:text-[#ffda42]"
+                >
+                  <svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden="true">
+                    <path d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2Zm0 1.8A3.95 3.95 0 0 0 3.8 7.75v8.5a3.95 3.95 0 0 0 3.95 3.95h8.5a3.95 3.95 0 0 0 3.95-3.95v-8.5a3.95 3.95 0 0 0-3.95-3.95h-8.5Zm9.1 1.65a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 1.8A3.2 3.2 0 1 0 12 15.2a3.2 3.2 0 0 0 0-6.4Z" />
+                  </svg>
+                  Instagram
+                </a>
+              )}
+
+              {contactSocial.youtubeUrl && (
+                <a
+                  href={contactSocial.youtubeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="YouTube PesanTrendManah"
+                  className="inline-flex h-[38px] items-center gap-2 rounded-[10px] border border-white/15 bg-white/5 px-3 text-[12px] font-bold text-white transition-colors hover:border-[#ffda42] hover:text-[#ffda42]"
+                >
+                  <svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden="true">
+                    <path d="M21.58 7.19a2.75 2.75 0 0 0-1.94-1.95C17.93 4.78 12 4.78 12 4.78s-5.93 0-7.64.46A2.75 2.75 0 0 0 2.42 7.2 28.6 28.6 0 0 0 2 12a28.6 28.6 0 0 0 .42 4.81 2.75 2.75 0 0 0 1.94 1.95c1.71.46 7.64.46 7.64.46s5.93 0 7.64-.46a2.75 2.75 0 0 0 1.94-1.95A28.6 28.6 0 0 0 22 12a28.6 28.6 0 0 0-.42-4.81ZM10 15.05V8.95L15.27 12 10 15.05Z" />
+                  </svg>
+                  YouTube
+                </a>
+              )}
+
+              {contactSocial.tiktokUrl && (
+                <a
+                  href={contactSocial.tiktokUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="TikTok PesanTrendManah"
+                  className="inline-flex h-[38px] items-center gap-2 rounded-[10px] border border-white/15 bg-white/5 px-3 text-[12px] font-bold text-white transition-colors hover:border-[#ffda42] hover:text-[#ffda42]"
+                >
+                  <svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden="true">
+                    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15.2a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.87a8.16 8.16 0 0 0 4.76 1.52v-3.4a4.85 4.85 0 0 1-1-.3Z" />
+                  </svg>
+                  TikTok
+                </a>
+              )}
+
+              {contactSocial.whatsappNumber && (
+                <a
+                  href={contactSocial.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`WhatsApp ${contactSocial.whatsappNumber}`}
+                  className="inline-flex h-[38px] items-center gap-2 rounded-[10px] bg-[#ffda42] px-3.5 text-[12px] font-extrabold text-[#1d221e] transition-colors hover:bg-[#ffd11a]"
+                >
+                  <svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden="true">
+                    <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2Zm5.79 14.01c-.24.68-1.42 1.3-1.97 1.38-.52.08-1.18.11-1.91-.12-.44-.14-1-.32-1.72-.63-3.03-1.31-5.01-4.37-5.16-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.6-.38.8-.38.2 0 .4 0 .58.01.18.01.43-.07.67.51.24.59.84 2.05.91 2.2.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.32.39-.45.53-.15.15-.31.31-.13.61.18.3.79 1.3 1.7 2.11 1.17 1.04 2.15 1.36 2.45 1.51.3.15.48.13.66-.08.18-.2.76-.88.96-1.18.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.23.58.35.08.12.08.71-.16 1.39Z" />
+                  </svg>
+                  WA: {contactSocial.whatsappNumber}
+                </a>
+              )}
+            </div>
           </div>
-          <p className="text-[12px] font-medium text-[#edf0e7]">
-            {CLUB_INFO.cityProvince} · © 2026 {CLUB_INFO.name}
-          </p>
+
+          <div className="flex flex-col items-start justify-between gap-2 text-[12px] font-medium text-[#d6ddd4] sm:flex-row sm:items-center">
+            <span>{CLUB_INFO.cityProvince}</span>
+            <span>© 2026 {CLUB_INFO.name}. Seluruh hak cipta dilindungi.</span>
+          </div>
         </div>
       </footer>
     </div>

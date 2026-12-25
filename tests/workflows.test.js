@@ -2,7 +2,17 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { ROLES } from "../src/lib/permissions/constants.js";
 import { AuthorizationError } from "../src/lib/permissions/guard.js";
 import { getDummyStore, resetDummyStore } from "../src/lib/store/dummy-store.js";
-import { authenticateUser, registerMember } from "../src/repositories/auth-service.js";
+import { authenticateUser, registerGuest } from "../src/repositories/auth-service.js";
+import {
+  createMembershipPackage,
+  listMembershipApplications,
+  listMembershipPackages,
+  reviewMembershipApplication,
+  submitMembershipApplication,
+  updateMembershipPackage,
+} from "../src/repositories/membership-repository.js";
+import { getAdminDashboardData, getGuestDashboardData } from "../src/repositories/dashboard-repository.js";
+import { buildWhatsAppUrl, resolveClubContactSocial } from "../src/lib/config/club.js";
 import {
   createAthleteForActor,
   createCoachByAdmin,
@@ -15,7 +25,10 @@ import {
   listUsersForAdmin,
   updateUserByAdmin,
 } from "../src/repositories/users-repository.js";
-import { createTrainingSession } from "../src/repositories/activities-repository.js";
+import {
+  createTrainingSession,
+  listTrainingSessions,
+} from "../src/repositories/activities-repository.js";
 import {
   createScoringSession,
   getLeaderboardData,
@@ -81,7 +94,7 @@ describe("End-to-End Repository & Domain Workflows (Dummy Mode)", () => {
     resetDummyStore();
   });
 
-  it("authenticates valid users, rejects wrong passwords, and handles registration as Member", async () => {
+  it("authenticates valid users, rejects wrong passwords, and registers new users as Guest without discipline choice", async () => {
     const okLogin = await authenticateUser({
       email: "dimas@pesantrendmanah.id",
       password: "PesanTrend2026!",
@@ -96,16 +109,131 @@ describe("End-to-End Repository & Domain Workflows (Dummy Mode)", () => {
     expect(badLogin.ok).toBe(false);
     expect(badLogin.status).toBe(401);
 
-    const reg = await registerMember({
+    const reg = await registerGuest({
       fullName: "Naufal Hakim",
       email: "naufal@pesantrendmanah.id",
       phone: "081299988877",
-      primaryDiscipline: "Barebow Standart",
       password: "PasswordAman2026",
     });
     expect(reg.ok).toBe(true);
-    expect(reg.user.role).toBe(ROLES.MEMBER);
-    expect(reg.redirectTo).toBe("/");
+    expect(reg.user.role).toBe(ROLES.GUEST);
+    expect(reg.redirectTo).toBe("/dashboard/guest");
+
+    const store = getDummyStore();
+    expect(store.athletes.some((a) => a.profileId === reg.user.id)).toBe(false);
+  });
+
+  it("allows Registered Guest scoring/shop/packages & WA application flow, then promotes to Member on Admin verification while separating guest_trial scores", async () => {
+    const reg = await registerGuest({
+      fullName: "Hafizh Tamu",
+      email: "hafizh.tamu@pesantrendmanah.id",
+      phone: "0895632343447",
+      password: "PasswordAman2026",
+    });
+
+    const regGuestActor = {
+      userId: reg.user.id,
+      email: reg.user.email,
+      fullName: reg.user.fullName,
+      phone: "0895632343447",
+      role: ROLES.GUEST,
+      status: "active",
+      athleteId: null,
+      coachId: null,
+      isAuthenticated: true,
+    };
+
+    const guestTrainings = await listTrainingSessions(regGuestActor);
+    expect(guestTrainings.length).toBeGreaterThan(0);
+    expect(guestTrainings[0].participants).toEqual([]);
+
+    const guestShop = await listShopCatalog(regGuestActor);
+    expect(guestShop.products.length).toBeGreaterThan(0);
+
+    const guestSes = await createScoringSession(regGuestActor, {
+      scoringMode: "individual",
+      sessionTitle: "Uji Coba Tamu",
+      discipline: "Barebow Standart",
+      distanceMeters: 18,
+      arrowsPerEnd: 3,
+      totalEnds: 2,
+    });
+    expect(guestSes.accountScope).toBe("guest_trial");
+    await mutateScoringSessionArrows(regGuestActor, guestSes.id, {
+      type: "add",
+      endNumber: 1,
+      arrowInput: { inputMethod: "button", label: "X" },
+    });
+    await mutateScoringSessionArrows(regGuestActor, guestSes.id, { type: "complete" });
+
+    const adminDash = await getAdminDashboardData(superAdminActor);
+    const officialLeaderboard = await getLeaderboardData(memberRania);
+    expect(officialLeaderboard.every((r) => r.athleteName !== "Hafizh Tamu")).toBe(true);
+    expect(adminDash.kpis.totalMembers).toBe(4);
+
+    const pkgs = await listMembershipPackages(regGuestActor);
+    expect(pkgs.length).toBe(2);
+    const editedPkg = await updateMembershipPackage(superAdminActor, pkgs[0].id, {
+      name: "Paket Santri & Pelajar Pasuruan",
+    });
+    expect(editedPkg.name).toBe("Paket Santri & Pelajar Pasuruan");
+    const extraPkg = await createMembershipPackage(superAdminActor, {
+      name: "Paket Privat Akhir Pekan",
+      tagline: "Latihan privat bersama pelatih pilihan",
+      priceLabel: "Tanya Admin via WhatsApp",
+      benefits: ["Jadwal fleksibel", "Evaluasi individu"],
+    });
+    expect(extraPkg.name).toBe("Paket Privat Akhir Pekan");
+
+    const guestDashBefore = await getGuestDashboardData(regGuestActor);
+    expect(guestDashBefore.kpis.totalSessions).toBe(1);
+
+    const app = await submitMembershipApplication(regGuestActor, {
+      packageId: editedPkg.id,
+      fullName: "Hafizh Al-Fath",
+      phone: "0895632343447",
+      address: "Jl. Hayam Wuruk No. 14, Kota Pasuruan",
+      ageYears: 16,
+      dateOfBirth: "2010-03-11",
+      schoolOrigin: "MAN Kota Pasuruan",
+      gender: "male",
+      preferredDiscipline: "Horsebow",
+      notes: "Sudah konsultasi dengan Admin di WhatsApp.",
+    });
+    expect(app.status).toBe("pending");
+
+    await expect(
+      reviewMembershipApplication(coachActor, app.id, { decision: "approved" })
+    ).rejects.toThrow(AuthorizationError);
+
+    const approved = await reviewMembershipApplication(superAdminActor, app.id, {
+      decision: "approved",
+      coachId: "coach-2",
+      adminNotes: "Sudah konfirmasi WA, jadwal Sabtu pagi.",
+    });
+    expect(approved.status).toBe("approved");
+
+    const store = getDummyStore();
+    const promotedUser = store.users.find((u) => u.id === reg.user.id);
+    const createdAthlete = store.athletes.find((a) => a.profileId === reg.user.id);
+    expect(promotedUser.primaryRole).toBe(ROLES.MEMBER);
+    expect(createdAthlete.schoolOrigin).toBe("MAN Kota Pasuruan");
+    expect(createdAthlete.ageYears).toBe(16);
+    expect(createdAthlete.primaryDiscipline).toBe("Horsebow");
+
+    const guestApps = await listMembershipApplications({
+      ...regGuestActor,
+      role: ROLES.MEMBER,
+      athleteId: createdAthlete.id,
+    });
+    expect(guestApps[0].status).toBe("approved");
+
+    const social = resolveClubContactSocial(store.clubContents);
+    expect(social.whatsappNumber).toBe("0895632343447");
+    expect(social.instagramUrl).toContain("instagram.com/pesantrendmanah.klub");
+    expect(social.youtubeUrl).toContain("youtube.com/@pesantrendmanah");
+    expect(social.tiktokUrl).toContain("tiktok.com/@pesantrendmanah");
+    expect(buildWhatsAppUrl("0895632343447", "Halo Admin")).toContain("https://wa.me/62895632343447?text=");
   });
 
   it("blocks Guest from store catalog and enforces Coach/Member athlete ownership", async () => {

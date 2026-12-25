@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Search, UserCog } from "lucide-react";
+import Link from "next/link";
+import { Plus, Search, UserCheck, UserCog } from "lucide-react";
 import { ROLE_LABELS, ROLES } from "@/lib/permissions/constants";
 import { formatDateID, formatStatusLabelID } from "@/lib/utils/formatters";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,7 @@ export function UsersManagerClient({ initialUsers }) {
   const superAdminCount = users.filter((u) => u.primaryRole === ROLES.SUPER_ADMIN).length;
   const coachCount = users.filter((u) => u.primaryRole === ROLES.COACH).length;
   const memberCount = users.filter((u) => u.primaryRole === ROLES.MEMBER).length;
+  const guestCount = users.filter((u) => u.primaryRole === ROLES.GUEST).length;
 
   async function handleCreateUser(e) {
     e.preventDefault();
@@ -105,10 +107,19 @@ export function UsersManagerClient({ initialUsers }) {
             Kelola akun, assign role, serta aktivasi atau penangguhan akses anggota & pelatih.
           </p>
         </div>
-        <Button onClick={() => setShowCreate((v) => !v)}>
-          <Plus className="size-4" />
-          Tambah Pengguna
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/dashboard/membership"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-[#e7e6e0] bg-white px-3.5 text-[12px] font-extrabold text-[#1d221e] hover:bg-[#fff4c5]"
+          >
+            <UserCheck className="size-4 text-[#b54814]" />
+            Verifikasi & Paket Klub
+          </Link>
+          <Button onClick={() => setShowCreate((v) => !v)}>
+            <Plus className="size-4" />
+            Tambah Pengguna
+          </Button>
+        </div>
       </div>
 
       {feedback.text && (
@@ -156,6 +167,7 @@ export function UsersManagerClient({ initialUsers }) {
           >
             <option value={ROLES.MEMBER}>Anggota</option>
             <option value={ROLES.COACH}>Pelatih</option>
+            <option value={ROLES.GUEST}>Tamu</option>
             <option value={ROLES.SUPER_ADMIN}>Super Admin</option>
           </Select>
           <Input
@@ -176,7 +188,7 @@ export function UsersManagerClient({ initialUsers }) {
         </form>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-[14px] border border-[#e7e6e0] bg-white px-4 py-3">
           <p className="text-[11px] font-extrabold uppercase tracking-wide text-[#b54814]">
             TABEL: super_admin_profiles
@@ -196,7 +208,14 @@ export function UsersManagerClient({ initialUsers }) {
             TABEL: athlete_profiles
           </p>
           <p className="mt-1 text-[22px] font-extrabold text-[#1d221e]">{memberCount} Akun</p>
-          <p className="text-[11px] font-medium text-[#62675d]">Anggota terdaftar</p>
+          <p className="text-[11px] font-medium text-[#62675d]">Anggota resmi</p>
+        </div>
+        <div className="rounded-[14px] border border-[#e7e6e0] bg-white px-4 py-3">
+          <p className="text-[11px] font-extrabold uppercase tracking-wide text-[#6b5111]">
+            AKUN TAMU (BELUM ANGGOTA)
+          </p>
+          <p className="mt-1 text-[22px] font-extrabold text-[#1d221e]">{guestCount} Akun</p>
+          <p className="text-[11px] font-medium text-[#62675d]">Tamu terdaftar di portal</p>
         </div>
       </div>
 
@@ -225,6 +244,7 @@ export function UsersManagerClient({ initialUsers }) {
             <option value={ROLES.SUPER_ADMIN}>Super Admin</option>
             <option value={ROLES.COACH}>Pelatih</option>
             <option value={ROLES.MEMBER}>Anggota</option>
+            <option value={ROLES.GUEST}>Tamu</option>
           </Select>
           <Select
             value={statusFilter}
@@ -274,6 +294,7 @@ export function UsersManagerClient({ initialUsers }) {
                       <option value={ROLES.SUPER_ADMIN}>{ROLE_LABELS[ROLES.SUPER_ADMIN]}</option>
                       <option value={ROLES.COACH}>{ROLE_LABELS[ROLES.COACH]}</option>
                       <option value={ROLES.MEMBER}>{ROLE_LABELS[ROLES.MEMBER]}</option>
+                      <option value={ROLES.GUEST}>{ROLE_LABELS[ROLES.GUEST]}</option>
                     </Select>
                   </td>
                   <td className="px-3 py-3">
@@ -333,6 +354,7 @@ export function UsersManagerClient({ initialUsers }) {
                   <option value={ROLES.SUPER_ADMIN}>Super Admin</option>
                   <option value={ROLES.COACH}>Pelatih</option>
                   <option value={ROLES.MEMBER}>Anggota</option>
+                  <option value={ROLES.GUEST}>Tamu</option>
                 </Select>
                 <Button
                   size="sm"

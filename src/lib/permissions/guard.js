@@ -6,7 +6,7 @@ import {
   ROLES,
   ROUTE_PERMISSION_RULES,
 } from "./constants.js";
-import { hasAnyPermission, hasPermission } from "./matrix.js";
+import { hasActorPermission, hasAnyActorPermission, hasPermission } from "./matrix.js";
 
 export class AuthorizationError extends Error {
   /**
@@ -33,11 +33,16 @@ export function normalizePath(pathname) {
 }
 
 /**
- * Mengembalikan dashboard default sesuai role pengguna.
+ * Mengembalikan dashboard default sesuai role pengguna dan status autentikasi.
+ * Pengunjung anonim diarahkan ke '/', sedangkan Tamu Terdaftar ke '/dashboard/guest'.
  * @param {string|null|undefined} role
+ * @param {boolean} [isAuthenticated]
  * @returns {string}
  */
-export function getDashboardPathForRole(role) {
+export function getDashboardPathForRole(role, isAuthenticated = false) {
+  if (role === ROLES.GUEST && isAuthenticated) {
+    return "/dashboard/guest";
+  }
   return ROLE_HOME_ROUTES[role] || "/";
 }
 
@@ -66,12 +71,17 @@ export function isAuthEntryRoute(pathname) {
  * @param {object} params
  * @param {string} params.role
  * @param {string} [params.status]
+ * @param {boolean} [params.isAuthenticated]
  * @param {string} params.pathname
  * @returns {{ allowed: boolean, redirectTo: string|null, reason: string|null }}
  */
-export function evaluateRouteAccess({ role, status = "active", pathname }) {
+export function evaluateRouteAccess({ role, status = "active", isAuthenticated, pathname }) {
   const normalized = normalizePath(pathname);
   const effectiveRole = role || ROLES.GUEST;
+  const effectiveAuth =
+    typeof isAuthenticated === "boolean"
+      ? isAuthenticated
+      : effectiveRole !== ROLES.GUEST;
 
   // Rute Home publik selalu terbuka untuk semua role termasuk Guest
   if (normalized === "/") {
@@ -80,18 +90,18 @@ export function evaluateRouteAccess({ role, status = "active", pathname }) {
 
   // Pengguna aktif yang sudah login diarahkan keluar dari /login & /register ke dashboard rolenya
   if (isAuthEntryRoute(normalized)) {
-    if (effectiveRole !== ROLES.GUEST && status === "active") {
+    if (effectiveAuth && status === "active") {
       return {
         allowed: false,
-        redirectTo: getDashboardPathForRole(effectiveRole),
+        redirectTo: getDashboardPathForRole(effectiveRole, true),
         reason: "Sudah login",
       };
     }
     return { allowed: true, redirectTo: null, reason: null };
   }
 
-  // Guest tidak boleh mengakses halaman internal apa pun (dashboard, scoring, toko, pesanan, dll.)
-  if (effectiveRole === ROLES.GUEST) {
+  // Pengunjung belum login (anon) tidak boleh mengakses halaman internal apa pun
+  if (!effectiveAuth) {
     return {
       allowed: false,
       redirectTo: `/login?redirectTo=${encodeURIComponent(normalized)}`,
@@ -116,10 +126,17 @@ export function evaluateRouteAccess({ role, status = "active", pathname }) {
   if (normalized === "/dashboard") {
     return {
       allowed: false,
-      redirectTo: getDashboardPathForRole(effectiveRole),
+      redirectTo: getDashboardPathForRole(effectiveRole, effectiveAuth),
       reason: "Arahkan ke dashboard role",
     };
   }
+
+  const contextActor = {
+    isAuthenticated: effectiveAuth,
+    userId: effectiveAuth ? "route-check" : null,
+    role: effectiveRole,
+    status,
+  };
 
   // Cocokkan rute spesifik dari ROUTE_PERMISSION_RULES
   const matchedRule = ROUTE_PERMISSION_RULES.find(
@@ -127,7 +144,7 @@ export function evaluateRouteAccess({ role, status = "active", pathname }) {
   );
 
   if (matchedRule) {
-    const allowed = hasAnyPermission(effectiveRole, matchedRule.anyOf);
+    const allowed = hasAnyActorPermission(contextActor, matchedRule.anyOf);
     return {
       allowed,
       redirectTo: allowed ? null : "/unauthorized",
@@ -147,6 +164,12 @@ export function evaluateRouteAccess({ role, status = "active", pathname }) {
   return { allowed: true, redirectTo: null, reason: null };
 }
 
+function isActorAuthenticated(actor) {
+  if (!actor || !actor.userId) return false;
+  if (typeof actor.isAuthenticated === "boolean") return actor.isAuthenticated;
+  return actor.role !== ROLES.GUEST;
+}
+
 /**
  * Memastikan aktor aktif dan memiliki permission yang diminta.
  * @param {object|null} actor
@@ -154,13 +177,13 @@ export function evaluateRouteAccess({ role, status = "active", pathname }) {
  * @returns {object}
  */
 export function assertPermission(actor, permission) {
-  if (!actor || actor.role === ROLES.GUEST || !actor.userId) {
+  if (!isActorAuthenticated(actor)) {
     throw new AuthorizationError("Silakan login terlebih dahulu.", 401, "UNAUTHENTICATED");
   }
-  if (actor.status !== "active") {
+  if (actor.status && actor.status !== "active") {
     throw new AuthorizationError("Akun Anda sedang nonaktif atau ditangguhkan.", 403, "ACCOUNT_INACTIVE");
   }
-  if (!hasPermission(actor.role, permission)) {
+  if (!hasActorPermission(actor, permission)) {
     throw new AuthorizationError("Anda tidak memiliki izin untuk aksi ini.", 403, "FORBIDDEN");
   }
   return actor;
@@ -185,7 +208,9 @@ export function canAccessAthleteRecord({
   assignedAthleteIds = [],
   mode = "read",
 }) {
-  if (!actor || actor.status !== "active" || actor.role === ROLES.GUEST) return false;
+  if (!isActorAuthenticated(actor) || actor.status !== "active" || actor.role === ROLES.GUEST) {
+    return false;
+  }
   if (!athleteProfile) return false;
 
   if (actor.role === ROLES.SUPER_ADMIN) return true;
@@ -227,7 +252,7 @@ export function canAccessScoringSession({
   assignedAthleteIds = [],
   mode = "read",
 }) {
-  if (!actor || actor.status !== "active" || actor.role === ROLES.GUEST) return false;
+  if (!isActorAuthenticated(actor) || actor.status !== "active") return false;
   if (!session) return false;
 
   if (actor.role === ROLES.SUPER_ADMIN) return true;
@@ -239,6 +264,18 @@ export function canAccessScoringSession({
     if (mode === "evaluate") return false;
     const isRecorderFallback = session.athlete_id == null && isRecorder;
     if (!isOwnAthleteSession && !isRecorderFallback) return false;
+    if (mode === "write") {
+      return session.status === "in_progress";
+    }
+    return true;
+  }
+
+  if (actor.role === ROLES.GUEST && actor.isAuthenticated && actor.userId) {
+    if (mode === "evaluate") return false;
+    // Tamu Terdaftar hanya boleh mengakses sesi uji coba pribadinya (tanpa athlete_id klub)
+    if (session.athlete_id != null || session.competition_id != null || !isRecorder) {
+      return false;
+    }
     if (mode === "write") {
       return session.status === "in_progress";
     }
@@ -292,7 +329,9 @@ export function canManageUserTarget({ actor, targetProfile }) {
  * @returns {boolean}
  */
 export function canAccessOrder({ actor, order, mode = "read" }) {
-  if (!actor || actor.status !== "active" || actor.role === ROLES.GUEST) return false;
+  if (!isActorAuthenticated(actor) || actor.status !== "active") {
+    return false;
+  }
   if (!order) return false;
 
   if (actor.role === ROLES.SUPER_ADMIN) return true;

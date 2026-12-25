@@ -25,31 +25,46 @@ import {
   Target,
   Trophy,
   UserCheck,
+  UserPlus,
   Users,
   X,
 } from "lucide-react";
 import { CLUB_INFO } from "@/lib/config/club";
 import { PERMISSIONS, ROLE_LABELS, ROLES } from "@/lib/permissions/constants";
-import { hasPermission } from "@/lib/permissions/matrix";
+import { getDashboardPathForRole } from "@/lib/permissions/guard";
+import { hasActorPermission } from "@/lib/permissions/matrix";
 import { cn } from "@/lib/utils/cn";
 
-function buildNavSections(role, dashboardHref) {
+function buildNavSections(actor, dashboardHref) {
+  const role = actor?.role;
   const core = [
     { label: "Dasbor", href: dashboardHref, icon: LayoutGrid, exact: true },
     { label: "Skoring", href: "/dashboard/scoring", icon: Target },
     { label: "Toko Klub", href: "/dashboard/shop", icon: ShoppingBag },
-    { label: "Beranda Publik", href: "/", icon: Home, exact: true },
   ];
+
+  if (role === ROLES.GUEST && hasActorPermission(actor, PERMISSIONS.MEMBERSHIP_APPLY)) {
+    core.push({ label: "Gabung Anggota", href: "/dashboard/membership", icon: UserPlus });
+  }
+
+  core.push({ label: "Beranda Publik", href: "/", icon: Home, exact: true });
 
   const management = [];
 
-  if (hasPermission(role, PERMISSIONS.USERS_MANAGE)) {
+  if (hasActorPermission(actor, PERMISSIONS.MEMBERSHIP_APPLICATIONS_VERIFY)) {
+    management.push({
+      label: "Verifikasi & Paket Klub",
+      href: "/dashboard/membership",
+      icon: UserCheck,
+    });
+  }
+  if (hasActorPermission(actor, PERMISSIONS.USERS_MANAGE)) {
     management.push({ label: "Manajemen Pengguna", href: "/dashboard/users", icon: Users });
   }
   if (
-    hasPermission(role, PERMISSIONS.MEMBERS_READ_ALL) ||
-    hasPermission(role, PERMISSIONS.MEMBERS_READ_ASSIGNED) ||
-    hasPermission(role, PERMISSIONS.MEMBERS_READ_OWN)
+    hasActorPermission(actor, PERMISSIONS.MEMBERS_READ_ALL) ||
+    hasActorPermission(actor, PERMISSIONS.MEMBERS_READ_ASSIGNED) ||
+    hasActorPermission(actor, PERMISSIONS.MEMBERS_READ_OWN)
   ) {
     management.push({
       label: role === ROLES.MEMBER ? "Profil Atlet" : "Anggota & Atlet",
@@ -57,48 +72,57 @@ function buildNavSections(role, dashboardHref) {
       icon: UserCheck,
     });
   }
-  if (hasPermission(role, PERMISSIONS.COACHES_MANAGE) || hasPermission(role, PERMISSIONS.COACHES_READ_OWN)) {
+  if (
+    hasActorPermission(actor, PERMISSIONS.COACHES_MANAGE) ||
+    hasActorPermission(actor, PERMISSIONS.COACHES_READ_OWN)
+  ) {
     management.push({ label: "Pelatih", href: "/dashboard/coaches", icon: Award });
   }
-  if (hasPermission(role, PERMISSIONS.TRAINING_READ)) {
+  if (hasActorPermission(actor, PERMISSIONS.TRAINING_READ)) {
     management.push({ label: "Jadwal Latihan", href: "/dashboard/training", icon: CalendarDays });
   }
-  if (hasPermission(role, PERMISSIONS.LATBER_READ)) {
+  if (hasActorPermission(actor, PERMISSIONS.LATBER_READ)) {
     management.push({ label: "Latber Klub", href: "/dashboard/latber", icon: ClipboardList });
   }
-  if (hasPermission(role, PERMISSIONS.COMPETITIONS_READ)) {
+  if (hasActorPermission(actor, PERMISSIONS.COMPETITIONS_READ)) {
     management.push({ label: "Kompetisi", href: "/dashboard/competitions", icon: Trophy });
   }
-  if (hasPermission(role, PERMISSIONS.LEADERBOARD_READ)) {
+  if (
+    hasActorPermission(actor, PERMISSIONS.LEADERBOARD_READ) ||
+    hasActorPermission(actor, PERMISSIONS.SCORING_SESSION_READ_OWN)
+  ) {
     management.push({
-      label: "Riwayat & Peringkat",
+      label: role === ROLES.GUEST ? "Riwayat Uji Coba" : "Riwayat & Peringkat",
       href: "/dashboard/scoring/history",
       icon: BarChart3,
     });
   }
-  if (hasPermission(role, PERMISSIONS.SCORING_RULES_MANAGE)) {
+  if (hasActorPermission(actor, PERMISSIONS.SCORING_RULES_MANAGE)) {
     management.push({ label: "Aturan Scoring", href: "/dashboard/scoring/rules", icon: Settings });
   }
   if (
-    hasPermission(role, PERMISSIONS.CONTENT_MANAGE_CLUB_CORE) ||
-    hasPermission(role, PERMISSIONS.CONTENT_MANAGE_EDITORIAL)
+    hasActorPermission(actor, PERMISSIONS.CONTENT_MANAGE_CLUB_CORE) ||
+    hasActorPermission(actor, PERMISSIONS.CONTENT_MANAGE_EDITORIAL)
   ) {
     management.push({ label: "Konten Klub", href: "/dashboard/content", icon: FileText });
   }
-  if (hasPermission(role, PERMISSIONS.SHOP_ORDERS_READ_OWN) || hasPermission(role, PERMISSIONS.SHOP_ORDERS_READ_ALL)) {
+  if (
+    hasActorPermission(actor, PERMISSIONS.SHOP_ORDERS_READ_OWN) ||
+    hasActorPermission(actor, PERMISSIONS.SHOP_ORDERS_READ_ALL)
+  ) {
     management.push({
       label: role === ROLES.SUPER_ADMIN ? "Pesanan & Verifikasi" : "Pesanan Saya",
       href: "/dashboard/shop/orders",
       icon: Package,
     });
   }
-  if (hasPermission(role, PERMISSIONS.SHOP_PRODUCTS_MANAGE)) {
+  if (hasActorPermission(actor, PERMISSIONS.SHOP_PRODUCTS_MANAGE)) {
     management.push({ label: "Kelola Produk & Stok", href: "/dashboard/shop/manage", icon: ShoppingBag });
   }
   if (
-    hasPermission(role, PERMISSIONS.REPORTS_CLUB_ALL_READ) ||
-    hasPermission(role, PERMISSIONS.REPORTS_COACHING_READ) ||
-    hasPermission(role, PERMISSIONS.REPORTS_PERSONAL_READ)
+    hasActorPermission(actor, PERMISSIONS.REPORTS_CLUB_ALL_READ) ||
+    hasActorPermission(actor, PERMISSIONS.REPORTS_COACHING_READ) ||
+    hasActorPermission(actor, PERMISSIONS.REPORTS_PERSONAL_READ)
   ) {
     management.push({ label: "Laporan & Analitik", href: "/dashboard/reports", icon: BarChart3 });
   }
@@ -130,14 +154,9 @@ export function WorkspaceShell({
   const activePendingHref =
     pendingNav && pendingNav.fromPathname === pathname ? pendingNav.href : null;
 
-  const dashboardHref =
-    actor.role === ROLES.SUPER_ADMIN
-      ? "/dashboard/admin"
-      : actor.role === ROLES.COACH
-      ? "/dashboard/coach"
-      : "/dashboard/member";
+  const dashboardHref = getDashboardPathForRole(actor.role, Boolean(actor.isAuthenticated));
 
-  const { core, management } = buildNavSections(actor.role, dashboardHref);
+  const { core, management } = buildNavSections(actor, dashboardHref);
 
   useEffect(() => {
     if (!mobileMenuOpen && !notifOpen) return undefined;
@@ -170,7 +189,7 @@ export function WorkspaceShell({
 
   function handleSearchKeyDown(e) {
     if (e.key === "Enter" && !onSearchChange && localSearch.trim()) {
-      if (actor.role === ROLES.MEMBER) {
+      if (actor.role === ROLES.MEMBER || actor.role === ROLES.GUEST) {
         router.push("/dashboard/scoring/history");
       } else {
         router.push(`/dashboard/members?search=${encodeURIComponent(localSearch.trim())}`);
@@ -438,7 +457,7 @@ export function WorkspaceShell({
                   <span>{cartCount}</span>
                 </button>
               ) : (
-                hasPermission(actor.role, PERMISSIONS.SHOP_CART_MANAGE) && (
+                hasActorPermission(actor, PERMISSIONS.SHOP_CART_MANAGE) && (
                   <Link
                     href="/dashboard/shop?cart=1"
                     className="hidden h-[39px] items-center gap-[7px] rounded-[9px] border border-[#e7e6e0] bg-[#f6f5f2] px-[10px] text-[12px] font-bold text-[#1d221e] hover:bg-[#fff4c5] sm:flex"

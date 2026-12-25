@@ -48,6 +48,25 @@ export default async function AdminDashboardPage() {
           </Link>
         </div>
 
+        {data.kpis.pendingApplicationsCount > 0 && (
+          <Link
+            href="/dashboard/membership"
+            className="flex flex-col justify-between gap-2 rounded-[14px] border border-[#ffda42] bg-[#fffdf2] px-4 py-3 transition-colors hover:bg-[#fff8d9] sm:flex-row sm:items-center"
+          >
+            <div>
+              <p className="text-[12px] font-extrabold text-[#825500]">
+                {data.kpis.pendingApplicationsCount} Pengajuan Anggota Baru Menunggu Verifikasi
+              </p>
+              <p className="text-[11.5px] font-medium text-[#62675d]">
+                Periksa biodata lengkap calon anggota (alamat, usia, asal sekolah) dan setujui setelah konfirmasi WhatsApp.
+              </p>
+            </div>
+            <span className="inline-flex h-8 shrink-0 items-center rounded-[8px] bg-[#ffda42] px-3 text-[12px] font-extrabold text-[#1d221e]">
+              Verifikasi Sekarang →
+            </span>
+          </Link>
+        )}
+
         {/* 4 Kartu KPI (Figma 7:374) */}
         <div className="grid grid-cols-1 gap-[16px] sm:grid-cols-2 xl:grid-cols-4">
           <div className="flex flex-col gap-[7px] rounded-[16px] border border-[#e7e6e0] bg-[#ffffff] px-[16px] py-[14px]">

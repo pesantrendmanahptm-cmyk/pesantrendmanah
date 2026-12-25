@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { registerSchema } from "@/schemas/auth";
-import { registerMember } from "@/repositories/auth-service";
+import { registerGuest } from "@/repositories/auth-service";
 import { DEV_SESSION_COOKIE } from "@/lib/store/dummy-store";
 import { handleApiError } from "@/lib/utils/api-response";
 import { checkRateLimit, getClientIp, RateLimitError } from "@/lib/utils/rate-limit";
@@ -30,7 +30,7 @@ export async function POST(request) {
       );
     }
 
-    const result = await registerMember(parsed.data);
+    const result = await registerGuest(parsed.data);
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: result.status });
     }

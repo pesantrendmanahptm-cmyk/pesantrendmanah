@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ScoringIndividuSetupPage() {
   const actor = await getCurrentActor();
-  if (!actor.isAuthenticated || actor.role === ROLES.GUEST) {
+  if (!actor.isAuthenticated) {
     redirect("/login?redirectTo=%2Fdashboard%2Fscoring%2Findividu");
   }
 

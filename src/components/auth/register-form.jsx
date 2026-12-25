@@ -8,9 +8,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight } from "lucide-react";
 import { registerSchema } from "@/schemas/auth";
-import { ARCHERY_DISCIPLINES, DEFAULT_ARCHERY_DISCIPLINE } from "@/lib/config/club";
 import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 
 export function RegisterClientForm() {
   const router = useRouter();
@@ -26,7 +25,6 @@ export function RegisterClientForm() {
       fullName: "",
       email: "",
       phone: "",
-      primaryDiscipline: DEFAULT_ARCHERY_DISCIPLINE,
       password: "",
       confirmPassword: "",
     },
@@ -45,7 +43,7 @@ export function RegisterClientForm() {
         setServerError(data.error || "Gagal mendaftar.");
         return;
       }
-      router.push(data.redirectTo || "/");
+      router.push(data.redirectTo || "/dashboard/guest");
       router.refresh();
     } catch {
       setServerError("Gagal terhubung ke server pendaftaran.");
@@ -61,17 +59,19 @@ export function RegisterClientForm() {
           </div>
           <div>
             <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#b54814]">
-              KEANGGOTAAN KLUB
+              AKUN TAMU PESANTRENDMANAH
             </p>
             <h1 className="text-[24px] font-extrabold tracking-tight text-[#1d221e]">
-              Daftar Anggota Baru
+              Daftar Sebagai Tamu
             </h1>
           </div>
         </div>
 
-        <p className="mt-2 text-[13px] font-medium text-[#62675d]">
-          Akun baru otomatis terdaftar sebagai Anggota untuk pencatatan skor, jadwal latihan, dan
-          akses toko klub.
+        <p className="mt-2 text-[13px] font-medium leading-relaxed text-[#62675d]">
+          Akun baru otomatis terdaftar sebagai <strong>Tamu</strong> untuk mencoba fitur skoring,
+          melihat jadwal latihan klub, dan berbelanja di toko. Untuk bergabung menjadi Anggota
+          resmi klub, Anda dapat mengajukan pendaftaran melalui Dasbor Tamu untuk diverifikasi
+          oleh Super Admin.
         </p>
 
         {serverError && (
@@ -143,22 +143,6 @@ export function RegisterClientForm() {
             </div>
           </div>
 
-          <div>
-            <label
-              htmlFor="register-discipline"
-              className="mb-1 block text-[12px] font-extrabold text-[#1d221e]"
-            >
-              Disiplin Panahan Utama
-            </label>
-            <Select id="register-discipline" {...register("primaryDiscipline")}>
-              {ARCHERY_DISCIPLINES.map((disc) => (
-                <option key={disc} value={disc}>
-                  {disc}
-                </option>
-              ))}
-            </Select>
-          </div>
-
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div>
               <label
@@ -203,7 +187,7 @@ export function RegisterClientForm() {
           </div>
 
           <Button type="submit" size="lg" disabled={isSubmitting} className="mt-2 w-full">
-            {isSubmitting ? "Mendaftarkan Akun..." : "Daftar Menjadi Anggota"}
+            {isSubmitting ? "Mendaftarkan Akun..." : "Daftar Sebagai Tamu"}
             <ArrowRight className="size-4" />
           </Button>
         </form>

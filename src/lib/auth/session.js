@@ -138,7 +138,7 @@ export const getCurrentActor = cache(resolveCurrentActorUncached);
  */
 export async function requireActor(requiredPermission) {
   const actor = await getCurrentActor();
-  if (!actor.isAuthenticated || actor.role === ROLES.GUEST) {
+  if (!actor || !actor.isAuthenticated || !actor.userId) {
     throw new AuthorizationError("Silakan login terlebih dahulu.", 401, "UNAUTHENTICATED");
   }
   if (actor.status !== "active") {

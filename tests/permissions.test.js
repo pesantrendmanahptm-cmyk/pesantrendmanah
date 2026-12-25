@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PERMISSIONS, ROLES } from "../src/lib/permissions/constants.js";
-import { hasPermission } from "../src/lib/permissions/matrix.js";
+import { hasActorPermission, hasPermission } from "../src/lib/permissions/matrix.js";
 import {
   assertPermission,
   AuthorizationError,
@@ -100,6 +100,70 @@ describe("Route Protection & Role Redirects", () => {
     });
     expect(coachToUsers.allowed).toBe(false);
     expect(coachToUsers.redirectTo).toBe("/unauthorized");
+
+    // Registered Guest (authenticated) can access /dashboard/guest, /scoring, /shop, /training, /membership
+    expect(getDashboardPathForRole(ROLES.GUEST, true)).toBe("/dashboard/guest");
+    expect(
+      evaluateRouteAccess({
+        role: ROLES.GUEST,
+        isAuthenticated: true,
+        pathname: "/dashboard/guest",
+      }).allowed
+    ).toBe(true);
+    expect(
+      evaluateRouteAccess({
+        role: ROLES.GUEST,
+        isAuthenticated: true,
+        pathname: "/dashboard/membership",
+      }).allowed
+    ).toBe(true);
+    expect(
+      evaluateRouteAccess({
+        role: ROLES.GUEST,
+        isAuthenticated: true,
+        pathname: "/dashboard/scoring",
+      }).allowed
+    ).toBe(true);
+    expect(
+      evaluateRouteAccess({
+        role: ROLES.GUEST,
+        isAuthenticated: true,
+        pathname: "/dashboard/shop",
+      }).allowed
+    ).toBe(true);
+
+    // Registered Guest CANNOT access internal member roster, users, or club analytics
+    expect(
+      evaluateRouteAccess({
+        role: ROLES.GUEST,
+        isAuthenticated: true,
+        pathname: "/dashboard/members",
+      }).redirectTo
+    ).toBe("/unauthorized");
+    expect(
+      evaluateRouteAccess({
+        role: ROLES.GUEST,
+        isAuthenticated: true,
+        pathname: "/dashboard/users",
+      }).redirectTo
+    ).toBe("/unauthorized");
+    expect(
+      evaluateRouteAccess({
+        role: ROLES.GUEST,
+        isAuthenticated: true,
+        pathname: "/dashboard/reports",
+      }).redirectTo
+    ).toBe("/unauthorized");
+
+    const regGuestActor = {
+      isAuthenticated: true,
+      userId: "user-guest-1",
+      role: ROLES.GUEST,
+      status: "active",
+    };
+    expect(hasActorPermission(regGuestActor, PERMISSIONS.MEMBERSHIP_APPLY)).toBe(true);
+    expect(hasActorPermission(regGuestActor, PERMISSIONS.LEADERBOARD_READ)).toBe(false);
+    expect(hasActorPermission(regGuestActor, PERMISSIONS.MEMBERS_READ_ALL)).toBe(false);
 
     const coachToSales = evaluateRouteAccess({
       role: ROLES.COACH,

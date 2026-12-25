@@ -1,10 +1,15 @@
 import { PERMISSIONS, ROLES } from "@/lib/permissions/constants";
 import { assertPermission } from "@/lib/permissions/guard";
+import { resolveClubContactSocial } from "@/lib/config/club";
 import { getDummyStore } from "@/lib/store/dummy-store";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatScheduleDisplay } from "./public-repository";
 import { getAssignedAthleteIdsForCoach } from "./users-repository";
+import {
+  listMembershipApplications,
+  listMembershipPackages,
+} from "./membership-repository";
 
 export async function getAdminDashboardData(actor) {
   assertPermission(actor, PERMISSIONS.DASHBOARD_ADMIN_VIEW);
@@ -20,6 +25,7 @@ export async function getAdminDashboardData(actor) {
       { count: totalProducts },
       { data: orders },
       { data: logs },
+      { count: pendingApplicationsCount },
     ] = await Promise.all([
       supabase.from("athlete_profiles").select("id, membership_status"),
       supabase.from("coach_profiles").select("id", { count: "exact", head: true }),
@@ -27,11 +33,18 @@ export async function getAdminDashboardData(actor) {
         .from("training_sessions")
         .select("id, title, location, session_date, start_time, max_participants, status")
         .order("session_date", { ascending: true }),
-      supabase.from("scoring_sessions").select("id, total_score, session_date, status"),
+      supabase
+        .from("scoring_sessions")
+        .select("id, total_score, session_date, status, account_scope")
+        .eq("account_scope", "club"),
       supabase.from("competitions").select("id", { count: "exact", head: true }),
       supabase.from("products").select("id", { count: "exact", head: true }),
       supabase.from("orders").select("id, order_number, total_idr, order_status, payment_status, created_at"),
       supabase.from("activity_logs").select("*").order("created_at", { ascending: false }).limit(6),
+      supabase
+        .from("membership_applications")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "pending"),
     ]);
 
     const doneSessions = (scoringSessions || []).filter(
@@ -72,6 +85,7 @@ export async function getAdminDashboardData(actor) {
         totalOrders: (orders || []).length,
         averageScore: avgScore,
         totalSalesIdr,
+        pendingApplicationsCount: pendingApplicationsCount || 0,
       },
       weeklyChart: doneSessions.slice(0, 7).map((s) => ({
         day: s.session_date,
@@ -92,7 +106,10 @@ export async function getAdminDashboardData(actor) {
   }
 
   const store = getDummyStore();
-  const verifiedOrDoneSessions = store.scoringSessions.filter(
+  const clubSessions = store.scoringSessions.filter(
+    (s) => s.accountScope !== "guest_trial"
+  );
+  const verifiedOrDoneSessions = clubSessions.filter(
     (s) => s.status === "verified" || s.status === "completed"
   );
   const avgScore =
@@ -129,12 +146,15 @@ export async function getAdminDashboardData(actor) {
       activeMembers: store.athletes.filter((a) => a.membershipStatus === "active").length,
       totalCoaches: store.coaches.length,
       activeSessionsCount: store.trainingSessions.filter((t) => t.status !== "cancelled").length,
-      totalScoringSessions: store.scoringSessions.length,
+      totalScoringSessions: clubSessions.length,
       totalCompetitions: store.competitions.length,
       totalProducts: store.products.length,
       totalOrders: store.orders.length,
       averageScore: avgScore,
       totalSalesIdr,
+      pendingApplicationsCount: (store.membershipApplications || []).filter(
+        (a) => a.status === "pending"
+      ).length,
     },
     weeklyChart: store.weeklyPerformanceBaseline,
     upcomingSchedules,
@@ -157,6 +177,7 @@ export async function getCoachDashboardData(actor) {
         supabase
           .from("scoring_sessions")
           .select("*, athlete:athlete_profiles(full_name)")
+          .eq("account_scope", "club")
           .order("created_at", { ascending: false })
           .limit(10),
         supabase.from("training_sessions").select("*").order("session_date", { ascending: true }),
@@ -202,7 +223,9 @@ export async function getCoachDashboardData(actor) {
   const assignedIds = await getAssignedAthleteIdsForCoach(actor.coachId);
   const assignedAthletes = store.athletes.filter((a) => assignedIds.includes(a.id));
   const athleteSessions = store.scoringSessions.filter(
-    (s) => assignedIds.includes(s.athleteId) || s.recordedBy === actor.userId
+    (s) =>
+      s.accountScope !== "guest_trial" &&
+      (assignedIds.includes(s.athleteId) || s.recordedBy === actor.userId)
   );
 
   const avgScore =
@@ -249,15 +272,21 @@ export async function getMemberDashboardData(actor) {
       .eq("profile_id", actor.userId)
       .maybeSingle();
 
+    const sessionsPromise = athleteRow
+      ? supabase
+          .from("scoring_sessions")
+          .select("*")
+          .or(`athlete_id.eq.${athleteRow.id},recorded_by.eq.${actor.userId}`)
+          .order("created_at", { ascending: false })
+      : supabase
+          .from("scoring_sessions")
+          .select("*")
+          .eq("recorded_by", actor.userId)
+          .order("created_at", { ascending: false });
+
     const [{ data: sessions }, { data: orders }, { data: trainings }, { data: contents }] =
       await Promise.all([
-        athleteRow
-          ? supabase
-              .from("scoring_sessions")
-              .select("*")
-              .eq("athlete_id", athleteRow.id)
-              .order("created_at", { ascending: false })
-          : Promise.resolve({ data: [] }),
+        sessionsPromise,
         supabase
           .from("orders")
           .select("*")
@@ -278,12 +307,16 @@ export async function getMemberDashboardData(actor) {
 
     const mySessions = (sessions || []).map((s) => ({
       id: s.id,
+      sessionTitle: s.session_title,
       discipline: s.discipline,
       distanceMeters: s.distance_meters,
       sessionDate: s.session_date,
       totalScore: Number(s.total_score),
       averageArrow: Number(s.average_arrow),
+      accountScope: s.account_scope || "club",
     }));
+
+    const officialClubSessions = mySessions.filter((s) => s.accountScope !== "guest_trial");
 
     return {
       athlete: athleteRow
@@ -294,14 +327,17 @@ export async function getMemberDashboardData(actor) {
           }
         : null,
       kpis: {
-        latestScore: mySessions[0]?.totalScore || 0,
+        latestScore: officialClubSessions[0]?.totalScore || 0,
         personalBest:
-          mySessions.length > 0 ? Math.max(...mySessions.map((s) => s.totalScore)) : 0,
-        totalSessions: mySessions.length,
+          officialClubSessions.length > 0
+            ? Math.max(...officialClubSessions.map((s) => s.totalScore))
+            : 0,
+        totalSessions: officialClubSessions.length,
+        guestTrialCount: mySessions.length - officialClubSessions.length,
         ordersCount: (orders || []).length,
       },
       scoringHistory: mySessions.slice(0, 6),
-      performanceSeries: [...mySessions]
+      performanceSeries: [...officialClubSessions]
         .reverse()
         .map((s, idx) => ({ label: `Sesi ${idx + 1}`, score: s.totalScore })),
       upcomingTrainings: (trainings || []).map((t) => ({
@@ -326,16 +362,19 @@ export async function getMemberDashboardData(actor) {
   const athlete = store.athletes.find(
     (a) => a.id === actor.athleteId || a.profileId === actor.userId
   );
-  const mySessions = athlete
-    ? store.scoringSessions
-        .filter((s) => s.athleteId === athlete.id)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    : [];
+  const mySessions = store.scoringSessions
+    .filter(
+      (s) =>
+        (athlete && s.athleteId === athlete.id) ||
+        s.recordedBy === actor.userId
+    )
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
+  const clubSessions = mySessions.filter((s) => s.accountScope !== "guest_trial");
   const personalBest =
-    mySessions.length > 0 ? Math.max(...mySessions.map((s) => s.totalScore)) : 0;
+    clubSessions.length > 0 ? Math.max(...clubSessions.map((s) => s.totalScore)) : 0;
 
-  const latestSession = mySessions[0] || null;
+  const latestSession = clubSessions[0] || null;
   const myOrders = store.orders.filter((o) => o.userId === actor.userId);
   const upcomingTrainings = store.trainingSessions
     .filter((t) => t.status === "scheduled" || t.status === "ongoing")
@@ -354,11 +393,12 @@ export async function getMemberDashboardData(actor) {
     kpis: {
       latestScore: latestSession?.totalScore || 0,
       personalBest,
-      totalSessions: mySessions.length,
+      totalSessions: clubSessions.length,
+      guestTrialCount: mySessions.length - clubSessions.length,
       ordersCount: myOrders.length,
     },
     scoringHistory: mySessions.slice(0, 6),
-    performanceSeries: [...mySessions].reverse().map((s, idx) => ({
+    performanceSeries: [...clubSessions].reverse().map((s, idx) => ({
       label: `Sesi ${idx + 1}`,
       score: s.totalScore,
       avgArrow: s.averageArrow,
@@ -366,6 +406,143 @@ export async function getMemberDashboardData(actor) {
     upcomingTrainings,
     announcements,
     recentOrders: myOrders.slice(0, 4),
+  };
+}
+
+export async function getGuestDashboardData(actor) {
+  assertPermission(actor, PERMISSIONS.DASHBOARD_GUEST_VIEW);
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    const [
+      { data: sessions },
+      { data: orders },
+      { data: trainings },
+      { data: contents },
+      packages,
+      applications,
+    ] = await Promise.all([
+      supabase
+        .from("scoring_sessions")
+        .select("id, session_title, discipline, distance_meters, session_date, total_score, average_arrow, account_scope")
+        .eq("recorded_by", actor.userId)
+        .is("athlete_id", null)
+        .eq("account_scope", "guest_trial")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("orders")
+        .select("id, order_number, total_idr, payment_status, order_status, created_at")
+        .eq("user_id", actor.userId)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("training_sessions")
+        .select("id, title, location, session_date, start_time, discipline, status")
+        .in("status", ["scheduled", "ongoing"])
+        .order("session_date", { ascending: true })
+        .limit(3),
+      supabase
+        .from("club_contents")
+        .select("id, content_type, title, summary, body, metadata, status")
+        .eq("status", "published")
+        .in("content_type", ["news", "announcement", "contact"]),
+      listMembershipPackages(actor),
+      listMembershipApplications(actor),
+    ]);
+
+    const mySessions = (sessions || []).map((s) => ({
+      id: s.id,
+      sessionTitle: s.session_title,
+      discipline: s.discipline,
+      distanceMeters: Number(s.distance_meters),
+      sessionDate: s.session_date,
+      totalScore: Number(s.total_score),
+      averageArrow: Number(s.average_arrow),
+      accountScope: "guest_trial",
+    }));
+
+    return {
+      kpis: {
+        latestScore: mySessions[0]?.totalScore || 0,
+        personalBest:
+          mySessions.length > 0 ? Math.max(...mySessions.map((s) => s.totalScore)) : 0,
+        totalSessions: mySessions.length,
+        ordersCount: (orders || []).length,
+      },
+      scoringHistory: mySessions.slice(0, 5),
+      performanceSeries: [...mySessions]
+        .reverse()
+        .map((s, idx) => ({ label: `Uji Coba ${idx + 1}`, score: s.totalScore })),
+      upcomingTrainings: (trainings || []).map((t) => ({
+        id: t.id,
+        title: t.title,
+        discipline: t.discipline,
+        location: t.location,
+        ...formatScheduleDisplay(t.session_date, t.start_time),
+      })),
+      recentOrders: (orders || []).slice(0, 4).map((o) => ({
+        id: o.id,
+        orderNumber: o.order_number,
+        totalIdr: Number(o.total_idr),
+        paymentStatus: o.payment_status,
+        orderStatus: o.order_status,
+        createdAt: o.created_at,
+      })),
+      packages,
+      latestApplication: applications[0] || null,
+      contactSocial: resolveClubContactSocial(
+        (contents || []).map((c) => ({
+          contentType: c.content_type,
+          title: c.title,
+          summary: c.summary,
+          body: c.body,
+          metadata: c.metadata || {},
+        }))
+      ),
+    };
+  }
+
+  const store = getDummyStore();
+  const mySessions = store.scoringSessions
+    .filter((s) => s.recordedBy === actor.userId && s.athleteId == null && s.accountScope === "guest_trial")
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  const myOrders = store.orders.filter((o) => o.userId === actor.userId);
+  const upcomingTrainings = store.trainingSessions
+    .filter((t) => t.status === "scheduled" || t.status === "ongoing")
+    .slice(0, 3)
+    .map((s) => ({
+      id: s.id,
+      title: s.title,
+      discipline: s.discipline,
+      location: s.location,
+      ...formatScheduleDisplay(s.sessionDate, s.startTime),
+    }));
+
+  const [packages, applications] = await Promise.all([
+    listMembershipPackages(actor),
+    listMembershipApplications(actor),
+  ]);
+
+  return {
+    kpis: {
+      latestScore: mySessions[0]?.totalScore || 0,
+      personalBest:
+        mySessions.length > 0 ? Math.max(...mySessions.map((s) => s.totalScore)) : 0,
+      totalSessions: mySessions.length,
+      ordersCount: myOrders.length,
+    },
+    scoringHistory: mySessions.slice(0, 5),
+    performanceSeries: [...mySessions].reverse().map((s, idx) => ({
+      label: `Uji Coba ${idx + 1}`,
+      score: s.totalScore,
+    })),
+    upcomingTrainings,
+    recentOrders: myOrders.slice(0, 4),
+    packages,
+    latestApplication: applications[0] || null,
+    contactSocial: resolveClubContactSocial(
+      (store.clubContents || []).filter((c) => c.status === "published")
+    ),
   };
 }
 
@@ -377,7 +554,10 @@ export async function getAnalyticsReportsData(actor) {
     const [{ data: athletes }, { data: sessions }, { count: trainingCount }, { data: orders }, { data: products }] =
       await Promise.all([
         supabase.from("athlete_profiles").select("id, primary_discipline"),
-        supabase.from("scoring_sessions").select("session_date, total_score, discipline"),
+        supabase
+          .from("scoring_sessions")
+          .select("session_date, total_score, discipline")
+          .eq("account_scope", "club"),
         supabase.from("training_participants").select("id", { count: "exact", head: true }),
         canViewAll
           ? supabase.from("orders").select("total_idr, order_status, payment_status")
@@ -442,6 +622,7 @@ export async function getAnalyticsReportsData(actor) {
   });
 
   const visibleSessions = store.scoringSessions.filter((s) => {
+    if (s.accountScope === "guest_trial") return false;
     if (canViewAll) return true;
     if (actor.role === ROLES.COACH) return assignedIds.includes(s.athleteId);
     return s.athleteId === actor.athleteId;

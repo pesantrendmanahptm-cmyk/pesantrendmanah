@@ -243,6 +243,15 @@ export async function listScoringSessionsForActor(
       .select(SESSION_SELECT)
       .order("created_at", { ascending: false });
 
+    if (actor.role === ROLES.GUEST) {
+      query = query
+        .eq("recorded_by", actor.userId)
+        .is("athlete_id", null)
+        .eq("account_scope", "guest_trial");
+    } else if (actor.role === ROLES.SUPER_ADMIN || actor.role === ROLES.COACH) {
+      query = query.eq("account_scope", "club");
+    }
+
     if (athleteId) query = query.eq("athlete_id", athleteId);
     if (activityType) query = query.eq("activity_type", activityType);
     if (discipline) query = query.eq("discipline", discipline);
@@ -273,6 +282,12 @@ export async function listScoringSessionsForActor(
 
   return store.scoringSessions
     .filter((session) => {
+      if (
+        (actor.role === ROLES.SUPER_ADMIN || actor.role === ROLES.COACH) &&
+        session.accountScope === "guest_trial"
+      ) {
+        return false;
+      }
       const allowed = canAccessScoringSession({
         actor,
         session: {
@@ -365,8 +380,13 @@ export async function createScoringSession(actor, payload) {
 
     let resolvedAthleteId = null;
     let athleteRow = null;
+    const isGuestUser = actor.role === ROLES.GUEST;
+    const accountScope = isGuestUser ? "guest_trial" : "club";
 
-    if (actor.role === ROLES.MEMBER) {
+    if (isGuestUser) {
+      assertPermission(actor, PERMISSIONS.SCORING_SESSION_CREATE_OWN);
+      resolvedAthleteId = null;
+    } else if (actor.role === ROLES.MEMBER) {
       assertPermission(actor, PERMISSIONS.SCORING_SESSION_CREATE_OWN);
       if (payload.athleteId && actor.athleteId && payload.athleteId !== actor.athleteId) {
         throw new Error("Anggota hanya dapat memulai sesi scoring untuk dirinya sendiri.");
@@ -433,14 +453,15 @@ export async function createScoringSession(actor, payload) {
       .insert({
         session_title: sessionTitle,
         scoring_mode: scoringMode,
+        account_scope: accountScope,
         athlete_id: athleteRow?.id || null,
         recorded_by: actor.userId,
-        coach_id: athleteRow?.coach_id || actor.coachId || null,
+        coach_id: isGuestUser ? null : athleteRow?.coach_id || actor.coachId || null,
         scoring_rule_id: ruleRow?.id || null,
-        training_session_id: payload.trainingSessionId || null,
-        latber_event_id: payload.latberEventId || null,
-        competition_id: payload.competitionId || null,
-        activity_type: payload.activityType || "practice",
+        training_session_id: isGuestUser ? null : payload.trainingSessionId || null,
+        latber_event_id: isGuestUser ? null : payload.latberEventId || null,
+        competition_id: isGuestUser ? null : payload.competitionId || null,
+        activity_type: isGuestUser ? "practice" : payload.activityType || "practice",
         discipline,
         distance_meters: distanceMeters,
         target_face: targetFace,
@@ -473,8 +494,13 @@ export async function createScoringSession(actor, payload) {
     if (!rule) throw new Error("Aturan scoring tidak ditemukan.");
   }
 
+  const isGuestUser = actor.role === ROLES.GUEST;
+  const accountScope = isGuestUser ? "guest_trial" : "club";
   let targetAthleteId = payload.athleteId || null;
-  if (actor.role === ROLES.MEMBER) {
+  if (isGuestUser) {
+    assertPermission(actor, PERMISSIONS.SCORING_SESSION_CREATE_OWN);
+    targetAthleteId = null;
+  } else if (actor.role === ROLES.MEMBER) {
     assertPermission(actor, PERMISSIONS.SCORING_SESSION_CREATE_OWN);
     if (targetAthleteId && actor.athleteId && targetAthleteId !== actor.athleteId) {
       throw new Error("Anggota hanya dapat memulai sesi scoring untuk dirinya sendiri.");
@@ -494,7 +520,7 @@ export async function createScoringSession(actor, payload) {
   }
 
   const athlete = targetAthleteId ? store.athletes.find((a) => a.id === targetAthleteId) : null;
-  if (payload.athleteId && !athlete) {
+  if (payload.athleteId && !isGuestUser && !athlete) {
     throw new Error("Profil atlet tidak ditemukan.");
   }
 
@@ -547,14 +573,15 @@ export async function createScoringSession(actor, payload) {
     id: `ses-${crypto.randomUUID().slice(0, 8)}`,
     sessionTitle,
     scoringMode,
+    accountScope,
     athleteId: athlete?.id || null,
     recordedBy: actor.userId,
-    coachId: athlete?.coachId || actor.coachId || null,
+    coachId: isGuestUser ? null : athlete?.coachId || actor.coachId || null,
     scoringRuleId: rule?.id || null,
-    trainingSessionId: payload.trainingSessionId || null,
-    latberEventId: payload.latberEventId || null,
-    competitionId: payload.competitionId || null,
-    activityType: payload.activityType || "practice",
+    trainingSessionId: isGuestUser ? null : payload.trainingSessionId || null,
+    latberEventId: isGuestUser ? null : payload.latberEventId || null,
+    competitionId: isGuestUser ? null : payload.competitionId || null,
+    activityType: isGuestUser ? "practice" : payload.activityType || "practice",
     discipline,
     distanceMeters,
     targetFace,
@@ -611,20 +638,22 @@ export async function mutateScoringSessionArrows(actor, sessionId, operation) {
         .eq("id", sessionId);
       if (error) throw new Error(error.message);
 
-      await supabase.from("activity_logs").insert({
-        actor_id: actor.userId,
-        actor_role: actor.role,
-        action: "SCORING_COMPLETED",
-        entity_type: "scoring_session",
-        entity_id: sessionId,
-        details: {
-          athleteName: existing.athleteName,
-          category: existing.discipline,
-          result: `${existing.totalScore} poin`,
-        },
-        status_label: "Tercatat",
-        status_tone: "green",
-      });
+      if (existing.accountScope !== "guest_trial") {
+        await supabase.from("activity_logs").insert({
+          actor_id: actor.userId,
+          actor_role: actor.role,
+          action: "SCORING_COMPLETED",
+          entity_type: "scoring_session",
+          entity_id: sessionId,
+          details: {
+            athleteName: existing.athleteName,
+            category: existing.discipline,
+            result: `${existing.totalScore} poin`,
+          },
+          status_label: "Tercatat",
+          status_tone: "green",
+        });
+      }
 
       return getScoringSessionById(actor, sessionId);
     }
@@ -851,23 +880,25 @@ export async function mutateScoringSessionArrows(actor, sessionId, operation) {
   if (operation.type === "complete") {
     session.status = "completed";
     session.completedAt = new Date().toISOString();
-    const ath = store.athletes.find((a) => a.id === session.athleteId);
-    store.activityLogs.unshift({
-      id: `log-${crypto.randomUUID().slice(0, 8)}`,
-      actorId: actor.userId,
-      actorRole: actor.role,
-      action: "SCORING_COMPLETED",
-      entityType: "scoring_session",
-      entityId: session.id,
-      details: {
-        athleteName: ath?.fullName || session.participants?.[0]?.participantName || "Atlet",
-        category: session.discipline,
-        result: `${session.totalScore} poin`,
-      },
-      statusLabel: "Tercatat",
-      statusTone: "green",
-      createdAt: new Date().toISOString(),
-    });
+    if (session.accountScope !== "guest_trial") {
+      const ath = store.athletes.find((a) => a.id === session.athleteId);
+      store.activityLogs.unshift({
+        id: `log-${crypto.randomUUID().slice(0, 8)}`,
+        actorId: actor.userId,
+        actorRole: actor.role,
+        action: "SCORING_COMPLETED",
+        entityType: "scoring_session",
+        entityId: session.id,
+        details: {
+          athleteName: ath?.fullName || session.participants?.[0]?.participantName || "Atlet",
+          category: session.discipline,
+          result: `${session.totalScore} poin`,
+        },
+        statusLabel: "Tercatat",
+        statusTone: "green",
+        createdAt: new Date().toISOString(),
+      });
+    }
     return getScoringSessionById(actor, session.id);
   }
 
@@ -981,14 +1012,15 @@ export async function getLeaderboardData(actor, { discipline = "" } = {}) {
     const { data, error } = await supabase
       .from("scoring_sessions")
       .select(
-        "athlete_id, scoring_mode, discipline, distance_meters, total_score, x_count, ten_count, average_arrow, session_date, status, athlete:athlete_profiles(full_name, member_code)"
+        "athlete_id, scoring_mode, account_scope, discipline, distance_meters, total_score, x_count, ten_count, average_arrow, session_date, status, athlete:athlete_profiles(full_name, member_code)"
       )
+      .eq("account_scope", "club")
       .neq("status", "cancelled");
     if (error) throw new Error(error.message);
 
     const bestByAthlete = new Map();
     for (const s of data || []) {
-      if (!s.athlete_id || s.scoring_mode === "group") continue;
+      if (!s.athlete_id || s.scoring_mode === "group" || s.account_scope === "guest_trial") continue;
       if (discipline && !s.discipline.toLowerCase().includes(discipline.toLowerCase())) {
         continue;
       }
@@ -1027,7 +1059,12 @@ export async function getLeaderboardData(actor, { discipline = "" } = {}) {
   const store = getDummyStore();
   const bestByAthlete = new Map();
   for (const session of store.scoringSessions) {
-    if (session.status === "cancelled" || !session.athleteId || session.scoringMode === "group") {
+    if (
+      session.status === "cancelled" ||
+      !session.athleteId ||
+      session.scoringMode === "group" ||
+      session.accountScope === "guest_trial"
+    ) {
       continue;
     }
     if (discipline && !session.discipline.toLowerCase().includes(discipline.toLowerCase())) {
